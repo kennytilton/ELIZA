@@ -5,6 +5,10 @@ A starter app for Flutter/MX: [Flutter](https://flutter.dev), programmed in
 [Matrix](https://github.com/kennytilton/matrix). Copy it, run it, and replace its
 pages with your own.
 
+"ManFriday"? We like framework repos with some beef. We had been thinking AI would make it easy for individuals to roll custom apps for everything from calendars to stocks management, with just the features we need. Think "agent in an app". Making it an app--one that runs on our devices and desktop--gives us more design and feature control.
+
+So ManFriday is really a Flutter/MX starter app on steroids.
+
 It has:
 
 - a landing page, an app bar with Back, and navigation;
