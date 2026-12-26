@@ -1,0 +1,39 @@
+(ns manfriday.alert
+  "The app's pop-up alerts. A dialog is plain Flutter: it opens in its own
+   route, outside the app's Matrix tree, so it is built of native m/ widgets."
+  (:require
+    ["package:flutter/material.dart" :as m]
+    [tilton.mx.api :refer [wmx-iso]]))
+
+(defn show-notice!
+  "A dialog showing TEXT with an OK button."
+  [^m/BuildContext ctx text]
+  (m/showDialog
+    .context ctx
+    .builder (fn [^m/BuildContext dialog-ctx]
+               (m/AlertDialog
+                 .content (m/Text text)
+                 .actions [(m/TextButton
+                             .onPressed (fn [] (.pop (m/Navigator.of dialog-ctx)) nil)
+                             .child (m/Text "OK"))])))
+  nil)
+
+(defn confirm!
+  "A dialog asking TEXT. ON-YES, a no-argument function, runs when the user taps
+   the button labeled YES-LABEL. Cancel only closes the dialog."
+  [^m/BuildContext ctx text yes-label on-yes]
+  (m/showDialog
+    .context ctx
+    .builder (fn [^m/BuildContext dialog-ctx]
+               (m/AlertDialog
+                 .content (m/Text text)
+                 .actions [(m/TextButton
+                             .onPressed (fn [] (.pop (m/Navigator.of dialog-ctx)) nil)
+                             .child (m/Text "Cancel"))
+                           (m/TextButton
+                             .onPressed (fn []
+                                          (.pop (m/Navigator.of dialog-ctx))
+                                          (wmx-iso (on-yes))
+                                          nil)
+                             .child (m/Text yes-label))])))
+  nil)

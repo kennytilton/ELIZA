@@ -1,0 +1,35 @@
+(ns manfriday.media-page
+  "Sample audio tracks and a sample video, all from the app's assets."
+  (:require
+    ["package:flutter/material.dart" :as m]
+    ["package:flutter/widgets.dart" :as w]
+    [tilton.fmx.api :refer [dart-cb] :as fx]
+    [tilton.mx.api :refer [cF mget]]
+    [manfriday.audio :as audio]
+    [manfriday.video-player :as video-player]))
+
+(def sample-video "assets/video/sample.mp4")
+
+(defn- track-row [root track]
+  (fx/list-tile
+    {:title (m/Text (:title track))
+     :leading (cF (m/Icon (if (= (:id track) (mget (mget root :audio) :playing-id))
+                            m/Icons.stop_circle_outlined
+                            m/Icons.play_circle_outline)))
+     :onTap (dart-cb [] (audio/toggle! (mget root :audio) track))}))
+
+(defn- heading [text]
+  (m/Padding
+    .padding (m/EdgeInsets.fromLTRB 16.0 16.0 16.0 8.0)
+    .child (m/Text text .style (m/TextStyle .fontSize 18.0))))
+
+(defn media-page [root]
+  (fx/single-child-scroll-view
+    (fx/column
+      {:crossAxisAlignment m/CrossAxisAlignment.stretch}
+      (heading "Audio")
+      (mapv #(track-row root %) audio/tracks)
+      (heading "Video")
+      (fx/padding
+        {:padding (m/EdgeInsets.symmetric .horizontal 16.0)}
+        (video-player/video-player root sample-video)))))

@@ -1,0 +1,101 @@
+(ns manfriday.settings
+  "The app's settings: one Matrix model, one input cell per setting, saved to a
+   JSON file on the device and, when Supabase is connected, to the user's rows
+   there.
+
+   To add a setting, add it to setting-defaults. Read it with (setting root
+   slot) inside a formula and the formula reruns when the setting changes. Write
+   it with (set-setting! root slot value) and the observer below saves it."
+  (:require
+    ["dart:io" :as io]
+    ["package:path_provider/path_provider.dart" :as path]
+    [tilton.mx.foundation :refer [PObserver]]
+    [tilton.mx.model.peek :refer [Model]]
+    [tilton.mx.api :as mx :refer [cI dp dpm make mget mset!]]
+    [manfriday.remote-setting :as remote]
+    [manfriday.util :as util]))
+
+(def file-name "manfriday-settings.json")
+
+(def setting-defaults
+  {:dark-mode? false
+   :muted? false
+   :items-newest-first? true
+   :video-speed 1.0})
+
+(def setting-slots (keys setting-defaults))
+
+;; --- the file ------------------------------------------------------------
+
+(defonce ^:private settings-file (atom nil))
+
+(defn- ^:async read-file! []
+  (let [^io/Directory dir (await (path/getApplicationSupportDirectory))
+        ^io/File file (io/File (str (.-path dir) "/" file-name))]
+    (reset! settings-file file)
+    (if (await (.exists file))
+      (try
+        (util/json-decode (await (.readAsString file)))
+        (catch Object e
+          (dp :settings-file-unreadable :path (.-path file) :exception e)
+          {}))
+      {})))
+
+(defn- write-file! [settings]
+  (when-let [^io/File file @settings-file]
+    (.writeAsStringSync file
+      (util/json-encode (into {} (map (fn [slot] [slot (mget settings slot)])) setting-slots)))))
+
+;; --- the model -----------------------------------------------------------
+
+;; Must :extends Model: Matrix accepts only a Model as :mx-type.
+(deftype AppSettings []
+  :extends Model
+  PObserver
+  (observe [_this slot me new old _c]
+    ;; OLD is unbound when the model is born; only later changes are saved.
+    (when (and (mx/mx-bound? old) (contains? setting-defaults slot))
+      (dpm nil :settings :setting-changed :slot slot :from old :to new)
+      (write-file! me)
+      (remote/save! slot new))
+    nil))
+
+(defn- make-settings [root values]
+  (make
+    :name :settings
+    :mx-type (AppSettings.)
+    :mx [root :settings]
+    :dark-mode? (cI (:dark-mode? values))
+    :muted? (cI (:muted? values))
+    :items-newest-first? (cI (:items-newest-first? values))
+    :video-speed (cI (:video-speed values))))
+
+(defn ^:async load!
+  "The settings model for ROOT's :settings cell: defaults, overlaid by the
+   device's file, overlaid by the user's remote settings.
+
+   The model is made after the last await. Made there, outside the async cell's
+   own update, it is awake before anything can read it."
+  [root]
+  (let [local (await (read-file!))
+        remote (await (remote/load-all!))
+        values (merge setting-defaults
+                 (select-keys local setting-slots)
+                 (select-keys remote setting-slots))]
+    (dpm nil :settings :settings-loaded :local (count local) :remote (count remote))
+    (make-settings root values)))
+
+;; --- access --------------------------------------------------------------
+
+(defn setting
+  "The value of SLOT, or its default until the settings have loaded."
+  [root slot]
+  (if-let [settings (mget root :settings)]
+    (mget settings slot)
+    (get setting-defaults slot)))
+
+(defn set-setting! [root slot value]
+  (if-let [settings (mget root :settings)]
+    (mset! settings slot value)
+    (dp :set-setting :branch :settings-not-loaded :slot slot :value value))
+  nil)

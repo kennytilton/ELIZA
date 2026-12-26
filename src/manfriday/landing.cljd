@@ -1,0 +1,41 @@
+(ns manfriday.landing
+  "The first page. It has no app bar."
+  (:require
+    ["package:flutter/material.dart" :as m]
+    ["package:flutter/widgets.dart" :as w]
+    ["package:flutter/painting.dart" :as p]
+    [tilton.fmx.api :refer [dart-cb] :as fx]
+    [manfriday.nav :as nav]))
+
+(def destinations [:items :media :chart :settings])
+
+(defn- destination-button [root page-id]
+  (fx/padding
+    {:padding (m/EdgeInsets.only .bottom 12.0)}
+    (fx/sized-box
+      {:width 240.0 :height 48.0}
+      (fx/outlined-button
+        {:onPressed (dart-cb [] (nav/go! root page-id))
+         :style (m/OutlinedButton.styleFrom
+                  .foregroundColor m/Colors.white
+                  .side (m/BorderSide .color m/Colors.white54))}
+        (m/Text (nav/page-title page-id))))))
+
+(defn landing-page [root]
+  (fx/sized-box+expand
+    (fx/container
+      {:decoration (m/BoxDecoration
+                     .gradient (m/LinearGradient
+                                 .begin m/Alignment.topCenter
+                                 .end m/Alignment.bottomCenter
+                                 .colors [(m/Color 0xff123c4a) (m/Color 0xff0b1a24)]))}
+      (fx/safe-area
+        (fx/column
+          {:mainAxisAlignment m/MainAxisAlignment.center}
+          (m/Text "ManFriday"
+            .style (m/TextStyle .fontSize 40.0 .color m/Colors.white))
+          (m/SizedBox .height 8.0)
+          (m/Text "A starter app for Flutter/MX"
+            .style (m/TextStyle .fontSize 17.0 .color m/Colors.white70))
+          (m/SizedBox .height 40.0)
+          (mapv #(destination-button root %) destinations))))))

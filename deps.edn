@@ -1,0 +1,7 @@
+{:paths     ["src"]
+ :cljd/opts {:kind :flutter
+             :main manfriday.main}
+ :aliases   {:cljd {:main-opts ["-m" "cljd.build"]}}
+ :deps      {tensegritics/clojuredart
+             {:git/url "https://github.com/Tensegritics/ClojureDart.git"
+              :sha     "8f9787e48f0559e61951f17e87e265072de30ce5"}}}

@@ -1,0 +1,197 @@
+(ns tilton.mx.base
+  (:require [clojure.string :as str]))
+
+;; Optional application instrumentation, without a dependency on app code.
+(def ^:dynamic *speed-counts* nil)
+(def ^:dynamic *speed-handler* nil)
+
+(defn speed-count! [kind]
+  (when *speed-counts*
+    (swap! *speed-counts* update kind (fnil inc 0))))
+
+(defn mx-throw [& bits]
+  (let [emsg (str/join " " bits)]
+    ;(dp :MXTHROW!! emsg) ;; flutter_tts traps/hides handler exceptions
+    (throw (Exception emsg))))
+
+(defn trc [x]
+  (dart:core/print (str "trx> " x)))
+
+;; --- easy access to maps in refs, BYPASSING mget (use def-mx-props for that) ----
+
+(defmacro def-rmap-props [reader-prefix & slots]
+  `(do
+     ~@(map (fn [prop#]
+              `(defn ~(symbol (str (or reader-prefix "")
+                                prop#))
+                 [~'ref]
+                 (~(keyword prop#) @~'ref))) slots)))
+
+(defmacro def-rmap-meta-props [reader-prefix & slots]
+  `(do
+     ~@(map (fn [prop#]
+              `(defn ~(symbol (str (or reader-prefix "")
+                                prop#))
+                 [~'ref]
+                 (~(keyword prop#) (meta ~'ref)))) slots)))
+
+;; ---- debug print statement options ---------------------
+
+(def ^:dynamic *trx?* true)
+
+#_(alter-var-root #'*trx?* not)
+
+(def ^:dynamic *trc-ensure* nil)
+(def ^:dynamic *trx-path-id* nil)
+(def ^:dynamic *trdeep* 0)
+(def ^:dynamic *txran* 0)
+(def last-trc (atom 0))                                     ;; s/b universal time
+
+(defn call-trc$ [s bits]
+  (str s ": " (str/join ", " bits)))
+
+
+(defn call-trc [s & os]
+  ;; (break) ;; uncomment to escape loop
+  (when *trx?*
+    (when s
+      (dp (call-trc$ s os)))))
+
+(defmacro trx [label & vals]
+  `(call-trc ~(when (not (nil? label))
+                (str label))
+     ~@vals))
+
+;;;----------------------------------------
+
+
+
+(def dp-start-at (atom (DateTime/now)))
+
+(defn dp-reset []
+  (reset! dp-start-at (DateTime/now)))
+
+(defn- dp-elapsed []
+  (let [ms (.-inMilliseconds (.difference (DateTime/now) @dp-start-at))
+        total-s (quot ms 1000)
+        m (quot total-s 60)
+        s (rem total-s 60)
+        frac (rem ms 1000)
+        pad2 #(.padLeft (.toString %) 2 "0")
+        pad3 #(.padLeft (.toString %) 3 "0")]
+    (if (pos? m)
+      (str "[" m "m" (pad2 s) "." (pad3 frac) "]")
+      (str "[" s "." (pad3 frac) "]"))))
+
+(defn dp [& bits]
+  (when-not false                                           ;; (nil? (first bits))
+    (dart:core/print (str/join " - " (list*                 ;:DPR
+                                       (str (apply str (repeat *trdeep* ".")) (dp-elapsed))
+                                       (map #(if (nil? %) :NIL %) bits))))))
+
+;;; --- dpm epoch ---------------------------------------------------
+;;; dpm output is stamped DPM[<ms since dpm-epoch>], the epoch being reset
+;;; by dpm-init first thing at app startup — so dialog traces share one
+;;; app-relative clock.
+
+(def dpm-epoch (atom (DateTime/now)))
+
+(defn dpm-init
+  "Call first thing at app startup: resets the dpm clock to now."
+  []
+  (reset! dpm-epoch (DateTime/now)))
+
+(defn dpm-elapsed-ms
+  "Milliseconds since dpm-init — the shared app-relative clock for DPM and
+   DPR output."
+  []
+  (.-inMilliseconds (.difference (DateTime/now) @dpm-epoch)))
+
+(defn dpm-stamp
+  "Elapsed since dpm-init as ss.cc (seconds.centiseconds)."
+  []
+  (let [ms (dpm-elapsed-ms)
+        s (quot ms 1000)
+        cs (quot (rem ms 1000) 10)]
+    (str s "." (.padLeft (.toString cs) 2 "0"))))
+
+(defn dpm-out [& bits]
+  (dart:core/print
+    (str/join " - "
+      (list* (str "DPM[" (dpm-stamp) "]")
+        (map #(if (nil? %) :NIL %) bits)))))
+
+(defmacro dpx [& bits]
+  `(do))
+
+(defn dprn [& bits]
+  (when-not (nil? (first bits))
+    (dart:core/print (str/join " - " (list* (str :DPR (dp-elapsed))
+                                       (apply str (repeat *trdeep* "."))
+                                       bits)))))
+(defn dprnx [& bits])
+
+;;; --- dpk ---------------------------------------------------------
+
+;;; yet another debug hack
+
+(def ^:dynamic *fx$dpk* "vector of keys to match" [])
+
+(defn dpk-keys []
+  *fx$dpk*)
+
+(defn dpk-match [kw-or-kws]
+  ;(dp :dpkmatch keys *dpk* (dpk-keys))
+  (if (keyword? kw-or-kws)
+    (dpk-match [kw-or-kws])
+    (some (fn [k] (some #{k} (dpk-keys))) kw-or-kws)))
+
+#_#_
+(defmacro dpkx [& r]
+  `(do))
+
+(defmacro dpk [kw-or-kws & dp-bits]
+  ;(dp :dpk-sees kw-or-kws dp-bits)
+  `(tilton.mx.cell.base/without-c-dependency
+     (dp :dpk-sees ~kw-or-kws)
+     (when-let [m# (tilton.mx.base/dpk-match ~kw-or-kws)]
+       (tilton.mx.base/dp m# ~@dp-bits))))
+
+;;; --- detritus --------------------------------------------------------
+
+(def wtrx-id (atom 0))
+
+(defn bail-hi [hi]
+  (mx-throw
+    (str "wtrx depth " *trdeep* " exceeded max depth " hi ":"
+      #_(apply call-trc$ (first trxargs)
+          (rest trxargs)))))
+
+(defn call-wtrx [fn lo hi trxargs]
+  (let [xid (swap! wtrx-id inc)]
+    (binding [*trdeep* (inc *trdeep*)]
+      (cond
+        (<= lo *trdeep* hi)
+        (apply call-trc trxargs)
+
+        (> *trdeep* 5)
+        (do (dp :throwing xid)
+            (bail-hi hi))
+
+        :else (dp :ignoring-wtrx-id xid [lo *trdeep* hi]
+                (first trxargs) (<= lo *trdeep* hi) (<= 0 1 999)))
+      (fn))))
+
+(defmacro wtrx [[lo hi & trxargs] & body]
+  ;`(do ~@body)
+  `(call-wtrx (fn [] ~@body) ~lo ~hi (list ~@trxargs)))
+
+(defmacro prog1 [& body]
+  `(let [result# ~(first body)]
+     ~@(rest body)
+     result#))
+
+(defmacro prog1 [& body]
+  `(let [result# ~(first body)]
+     ~@(rest body)
+     result#))

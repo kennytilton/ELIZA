@@ -1,0 +1,58 @@
+(ns manfriday.chart-page
+  "The amounts of the items, oldest item first, as a line chart."
+  (:require
+    ["package:fl_chart/fl_chart.dart" :as flc]
+    ["package:flutter/material.dart" :as m]
+    ["package:flutter/widgets.dart" :as w]
+    [tilton.fmx.api :as fx]
+    [tilton.mx.api :refer [cF fasc mget]]))
+
+(defn chart-items
+  "The items that have an amount, oldest first."
+  [items]
+  (filterv #(some? (:amount %)) (sort-by :created-at (vals items))))
+
+(def ^:private no-titles
+  (flc/AxisTitles .sideTitles (flc/SideTitles .showTitles false)))
+
+(defn- amount-chart [shown ^m/Color color]
+  (flc/LineChart
+    (flc/LineChartData
+      .lineBarsData
+      [(flc/LineChartBarData
+         .color color
+         .barWidth 3.0
+         .spots (into []
+                  (map-indexed (fn [i item]
+                                 (flc/FlSpot (double (inc i)) (.toDouble ^num (:amount item)))))
+                  shown))]
+      .gridData (flc/FlGridData .verticalInterval 1.0)
+      .titlesData
+      (flc/FlTitlesData
+        .topTitles no-titles
+        .rightTitles no-titles
+        .leftTitles (flc/AxisTitles
+                      .axisNameWidget (m/Text "Amount")
+                      .sideTitles (flc/SideTitles .showTitles true .reservedSize 48.0))
+        .bottomTitles (flc/AxisTitles
+                        .axisNameWidget (m/Text "Item, oldest first")
+                        .sideTitles (flc/SideTitles
+                                      .showTitles true
+                                      .reservedSize 28.0
+                                      .interval 1.0))))))
+
+(defn chart-page [root]
+  (fx/safe-area
+    {:top false}
+    {:name :chart-page
+     :shown (cF (chart-items (mget root :items)))}
+    (fx/padding
+      {:padding (m/EdgeInsets.fromLTRB 12.0 24.0 24.0 12.0)}
+      (let [shown (mget (fasc :chart-page) :shown)]
+        (if (> (count shown) 1)
+          (m/Builder
+            .builder (fn [ctx]
+                       (amount-chart shown (.-primary (.-colorScheme (m/Theme.of ctx))))))
+          (m/Center
+            .child (m/Text "Save two or more items with amounts to see them here."
+                     .textAlign m/TextAlign.center)))))))

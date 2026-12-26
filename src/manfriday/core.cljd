@@ -1,0 +1,98 @@
+(ns manfriday.core
+  "The app's root model and its frame: which page shows, under which app bar.
+
+   State that more than one page uses lives on the root, :app. Each page is a
+   function of the root."
+  (:require
+    ["package:flutter/material.dart" :as m]
+    ["package:flutter/widgets.dart" :as w]
+    [tilton.fmx.api :as fx]
+    [tilton.mx.api :refer [cF cF+ cF+n cFonce cI mget wmx-iso]]
+    [manfriday.audio :as audio]
+    [manfriday.chart-page :refer [chart-page]]
+    [manfriday.items :as items]
+    [manfriday.items-page :as items-page]
+    [manfriday.landing :refer [landing-page]]
+    [manfriday.media-page :refer [media-page]]
+    [manfriday.nav :as nav]
+    [manfriday.settings :as settings]
+    [manfriday.settings-page :refer [settings-page]]))
+
+(def seed-color m/Colors.teal)
+
+(defn- app-theme [brightness]
+  (m/ThemeData
+    .colorScheme (m/ColorScheme.fromSeed .seedColor seed-color .brightness brightness)))
+
+(defn- leave-page!
+  "What Back does on PAGE-ID. CTX is for a page that may first show a dialog."
+  [root page-id ctx]
+  (case page-id
+    :item (items-page/leave-item! root ctx)
+    :media (do (audio/stop! (mget root :audio))
+               (nav/back! root))
+    (nav/back! root)))
+
+(defn- top-bar [root page-id]
+  (m/AppBar
+    .automaticallyImplyLeading false
+    .centerTitle true
+    .title (m/Text (nav/page-title page-id))
+    .leading
+    (m/Builder
+      .builder
+      (fn [ctx]
+        (m/IconButton
+          .tooltip "Back"
+          .icon (m/Icon m/Icons.arrow_back_ios_new)
+          .onPressed (fn [] (wmx-iso (leave-page! root page-id ctx)) nil))))
+    .actions
+    (if (= :settings page-id)
+      []
+      [(m/IconButton
+         .tooltip "Settings"
+         .icon (m/Icon m/Icons.settings)
+         .onPressed (fn [] (wmx-iso (nav/go! root :settings)) nil))])))
+
+(defn- page [root page-id]
+  (case page-id
+    :landing (landing-page root)
+    :items (items-page/items-page root)
+    :item (items-page/item-page root)
+    :media (media-page root)
+    :chart (chart-page root)
+    :settings (settings-page root)))
+
+(defn make-app []
+  (fx/material-app
+    {:title "ManFriday"
+     :debugShowCheckedModeBanner false
+     :theme (app-theme m/Brightness.light)
+     :darkTheme (app-theme m/Brightness.dark)
+     :themeMode (cF (if (settings/setting me :dark-mode?)
+                      m/ThemeMode.dark
+                      m/ThemeMode.light))}
+    {:name            :app
+     ;; --- navigation
+     :trail           (cI nav/initial-trail)
+     :current-page-id (cF (peek (mget me :trail)))
+     ;; --- settings: nil until loaded; read them with settings/setting
+     :settings        (cF+ [:async? true]
+                        (settings/load! me))
+     ;; --- items: the saved facts, and what they add up to
+     :item-store      (cF+n [:async? true]
+                        (items/load-store!))
+     :items           (cF (items/fold-facts (:facts (mget me :item-store))))
+     :draft           (cI nil)
+     ;; --- audio
+     :audio           (cFonce (audio/make-audio me))
+     :muted?          (cF+ [:watch (fn [_ me muted? _ _]
+                                     (audio/set-muted! (mget me :audio) muted?))]
+                        (settings/setting me :muted?))}
+    ;; Each widget macro below binds its own `me`, so name the root first.
+    (let [root me]
+      (fx/scaffold
+        {:appBar (cF (let [page-id (mget root :current-page-id)]
+                       (when-not (= :landing page-id)
+                         (top-bar root page-id))))}
+        (page root (mget root :current-page-id))))))

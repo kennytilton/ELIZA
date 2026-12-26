@@ -1,0 +1,32 @@
+name: manfriday
+description: "A starter app for Flutter/MX: ClojureDart, Flutter and Matrix."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.5
+  # Where the app's files live on each platform.
+  path_provider: ^2.1.5
+  uuid: ^4.5.1
+  # The Chart page.
+  fl_chart: ^1.2.0
+  # The Media page.
+  just_audio: ^0.10.0
+  video_player: ^2.9.0
+  # Optional: used only when SUPA_URL and SUPA_KEY are given at build time.
+  supabase_flutter: ^2.3.4
+
+dev_dependencies:
+  flutter_lints: ^2.0.1
+
+flutter:
+  uses-material-design: true
+  # An asset must be listed here before the app can load it.
+  assets:
+    - assets/audio/
+    - assets/video/

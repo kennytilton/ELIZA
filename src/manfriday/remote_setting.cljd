@@ -1,0 +1,42 @@
+(ns manfriday.remote-setting
+  "Each setting as one row in Supabase, owned by the signed-in user. Every
+   function does nothing unless supa/connected?."
+  (:require
+    ["package:supabase_flutter/supabase_flutter.dart" :as sb]
+    [tilton.mx.api :refer [dp dpm]]
+    [manfriday.supa :as supa]
+    [manfriday.util :as util]))
+
+(defn- ^sb/SupabaseQueryBuilder table []
+  (.from (supa/client) supa/settings-table))
+
+(defn ^:async load-all!
+  "The user's remote settings, {slot value}; {} when there are none, or when
+   Supabase is not connected."
+  []
+  (if-not (supa/connected?)
+    {}
+    (try
+      (let [^sb/PostgrestFilterBuilder q (.select (table) "setting_key,setting_value")
+            rows (util/dart-json->cljd (await q))]
+        (dpm nil :supa :remote-settings-loaded :count (count rows))
+        (into {}
+          (map (fn [row] [(keyword (:setting_key row)) (:setting_value row)]))
+          rows))
+      (catch Object e
+        (dp :remote-settings-load-failed :exception e)
+        {}))))
+
+(defn ^:async save! [slot value]
+  (if-not (supa/connected?)
+    (dpm nil :supa :remote-setting-save :branch :not-connected :slot slot)
+    (try
+      (await (.upsert (table)
+               {"owner_id" (supa/current-owner-id)
+                "setting_key" (name slot)
+                "setting_value" value
+                "updated_at" (.toIso8601String (.toUtc (DateTime.now)))}
+               .onConflict "owner_id,setting_key"))
+      (dpm nil :supa :remote-setting-save :branch :saved :slot slot)
+      (catch Object e
+        (dp :remote-setting-save-failed :slot slot :exception e)))))

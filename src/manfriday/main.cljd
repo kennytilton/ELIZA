@@ -1,0 +1,61 @@
+(ns manfriday.main
+  "Startup: error reporting, Supabase if configured, then the app."
+  (:require
+    ["dart:async" :as async]
+    ["dart:ui" :as ui]
+    ["package:flutter/foundation.dart" :as f]
+    ["package:flutter/material.dart" :as m]
+    ["package:flutter/widgets.dart" :as w]
+    [tilton.fmx.api :as fx]
+    [tilton.mx.api :refer [dp mget?]]
+    [tilton.mx.base :as mxb]
+    [tilton.mx.cell.base :as cty]
+    [manfriday.audio :as audio]
+    [manfriday.core :as app]
+    [manfriday.supa :as supa]))
+
+(def log-categories
+  "Which (dpm model category label ...) calls print. Add :nav, :items, :settings,
+   :audio, :video or :supa to follow that part of the app."
+  [])
+
+(defn- install-error-handlers! []
+  (set! f/FlutterError.onError
+    (fn [^f/FlutterErrorDetails details]
+      (dp :FLUTTER-ERROR (.-exception details))
+      (f/FlutterError.dumpErrorToConsole details .forceReport true)
+      nil))
+  (set! (.-onError ui/PlatformDispatcher.instance)
+    (fn [error stack]
+      (dp :PLATFORM-ERROR error stack)
+      true)))
+
+(defn- stop-audio!
+  "A hot reload rebuilds the app, but a playing track would play on."
+  []
+  (when-let [root @fx/*fx-app*]
+    (when-let [a (mget? root :audio)]
+      (audio/stop! a)))
+  nil)
+
+(defn ^:async start-app! []
+  (binding [*print-level* 5
+            *print-length* 10]
+    (mxb/dpm-init)
+    (fx/initialize)
+    (fx/on-reassemble! stop-audio!)
+    (install-error-handlers!)
+    (binding [cty/*dpc-enabled* true
+              mxb/*fx$dpk* log-categories]
+      (.ensureInitialized w/WidgetsFlutterBinding)
+      (await (supa/connect!))
+      (fx/run-fx-app-hot
+        (app/make-app)))))
+
+(defn main []
+  (async/runZonedGuarded
+    (fn [] (start-app!) nil)
+    (fn [error stack]
+      (dp :ZONE-ERROR error stack)
+      nil))
+  nil)

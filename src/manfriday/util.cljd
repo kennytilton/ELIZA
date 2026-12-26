@@ -1,0 +1,51 @@
+(ns manfriday.util
+  "Small helpers with no dependency on the rest of the app."
+  (:require
+    ["dart:convert" :as convert]
+    ["package:uuid/uuid.dart" :as uu]))
+
+(defn uuid-v4 []
+  (.v4 (uu/Uuid)))
+
+;; --- JSON ----------------------------------------------------------------
+
+(defn json-encode
+  "The map M as JSON text. Its keyword keys become strings."
+  [m]
+  (convert/jsonEncode
+    (into {} (map (fn [[k v]] [(name k) v])) m)))
+
+(defn dart-json->cljd
+  "Decoded (Dart) JSON as Clojure data, with keyword keys."
+  [x]
+  (cond
+    (dart/is? x Map)
+    (let [^Map m x]
+      (into {}
+        (map (fn [k] [(keyword k) (dart-json->cljd (. m "[]" k))]))
+        (.-keys m)))
+
+    (dart/is? x List)
+    (let [^List xs x]
+      (mapv #(dart-json->cljd (. xs "[]" %))
+        (range (.-length xs))))
+
+    :else x))
+
+(defn json-decode [^String s]
+  (dart-json->cljd (convert/jsonDecode s)))
+
+;; --- numbers and dates ---------------------------------------------------
+
+(defn parse-number
+  "The number in TEXT, or nil when TEXT is not a number."
+  [^String text]
+  (num/tryParse (.trim text)))
+
+(defn date-label
+  "The local date and time of MS, milliseconds since 1970: 2026-12-26 09:05."
+  [ms]
+  (let [^DateTime d (DateTime.fromMillisecondsSinceEpoch ms)
+        pad (fn [n] (.padLeft (str n) 2 "0"))]
+    (str (.-year d) "-" (pad (.-month d)) "-" (pad (.-day d))
+      " " (pad (.-hour d)) ":" (pad (.-minute d)))))

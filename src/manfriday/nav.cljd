@@ -1,0 +1,39 @@
+(ns manfriday.nav
+  "Navigation is one input cell on the app root, :trail: a vector of page ids,
+   the page on screen last. Opening a page or going back is one mset! of
+   :trail, and everything else (:current-page-id, the title, whether Back
+   shows) is derived from it."
+  (:require
+    [tilton.mx.api :refer [dpm mget mset!]]))
+
+(def initial-trail [:landing])
+
+(def page-titles
+  {:items "Items"
+   :item "Item"
+   :media "Media"
+   :chart "Chart"
+   :settings "Settings"})
+
+(defn page-title [page-id]
+  (get page-titles page-id (name page-id)))
+
+(defn go!
+  "Open PAGE-ID. Back will return to the page on screen now."
+  [root page-id]
+  (let [trail (mget root :trail)]
+    (if (= page-id (peek trail))
+      (dpm nil :nav :go :branch :already-there :page page-id)
+      (do
+        (dpm nil :nav :go :branch :open :from (peek trail) :to page-id)
+        (mset! root :trail (conj trail page-id)))))
+  nil)
+
+(defn back! [root]
+  (let [trail (mget root :trail)]
+    (if (> (count trail) 1)
+      (do
+        (dpm nil :nav :back :branch :pop :from (peek trail) :to (peek (pop trail)))
+        (mset! root :trail (pop trail)))
+      (dpm nil :nav :back :branch :at-first-page :page (peek trail))))
+  nil)
