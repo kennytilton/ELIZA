@@ -41,6 +41,17 @@ it and start it again.
 To run on an iPhone or iPad, first open `ios/Runner.xcworkspace` in Xcode and choose
 your own team under Signing & Capabilities.
 
+**White screen on an iPhone or iPad with Xcode 27.3:** if the terminal says "LLDB is
+taking longer than expected to start debugging the app", the likely cause is a
+[known debugger problem](https://github.com/flutter/flutter/issues/198588), not your
+code. Press `q`, then run a release build, which does not use the debugger:
+
+```bash
+flutter run --release -d <device id>
+```
+
+It runs the code that `run.sh` last compiled, and it has no hot restart.
+
 ## Where things are
 
 | File in `src/manfriday/` | What it does |
