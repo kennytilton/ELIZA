@@ -9,6 +9,8 @@ pages with your own.
 
 So ManFriday is really a Flutter/MX starter app on steroids.
 
+Flutter/MX at this release is 99.99% human code. The ManFriday git repo is almost all vibe built by AI.
+
 It has:
 
 - a landing page, an app bar with Back, and navigation;
