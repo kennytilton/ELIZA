@@ -1,4 +1,4 @@
-(ns manfriday.chart-page
+(ns eliza.chart-page
   "The amounts of the items, oldest item first, as a line chart."
   (:require
     ["package:fl_chart/fl_chart.dart" :as flc]

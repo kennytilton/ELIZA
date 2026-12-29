@@ -1,1 +1,1 @@
-{:main manfriday.main, :bin "flutter"}
+{:main eliza.main, :bin "flutter"}

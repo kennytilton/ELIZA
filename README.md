@@ -1,21 +1,16 @@
 # ELIZA
 
 An app in progress, based on Joseph Weizenbaum's original ELIZA. His 1965 source is in
-[`ELIZA/`](ELIZA/README.md), with its own licenses. The app code is still the
-[ManFriday](https://github.com/kennytilton/ManFriday) starter, described below.
+[`ELIZA/`](ELIZA/README.md), with its own licenses. The app started as a
+copy of the Flutter/MX starter [ManFriday](https://github.com/kennytilton/ManFriday)
+and still has its sample pages.
 
-# ManFriday
-
-A starter app for Flutter/MX: [Flutter](https://flutter.dev), programmed in
+It is built with [Flutter](https://flutter.dev), programmed in
 [ClojureDart](https://github.com/Tensegritics/ClojureDart), with state managed by
-[Matrix](https://github.com/kennytilton/matrix). Copy it, run it, and replace its
-pages with your own.
+[Matrix](https://github.com/kennytilton/matrix).
 
-"ManFriday"? We like framework repos with some beef. We had been thinking AI would make it easy for individuals to roll custom apps for everything from calendars to stocks management, with just the features we need. Think "agent in an app". Making it an app--one that runs on our devices and desktop--gives us more design and feature control.
-
-So ManFriday is really a Flutter/MX starter app on steroids.
-
-Flutter/MX at this release is 99.99% human code. The ManFriday git repo is almost all vibe built by AI.
+Flutter/MX at this release is 99.99% human code. The ManFriday code this app started from
+is almost all vibe built by AI.
 
 It has:
 
@@ -35,8 +30,8 @@ It needs no account and no key.
 2. Get the code and its packages:
 
    ```bash
-   git clone https://github.com/kennytilton/ManFriday.git
-   cd ManFriday
+   git clone https://github.com/kennytilton/ELIZA.git
+   cd ELIZA
    flutter pub get
    ```
 
@@ -66,7 +61,7 @@ It runs the code that `run.sh` last compiled, and it has no hot restart.
 
 ## Where things are
 
-| File in `src/manfriday/` | What it does |
+| File in `src/eliza/` | What it does |
 |---|---|
 | `main.cljd` | Startup, error reporting, and which log categories print |
 | `core.cljd` | The root model, the app bar, and which page shows |
@@ -123,9 +118,7 @@ and its children. Each may use cells.
 
 ## Make it yours
 
-- **Name:** `name` in `pubspec.yaml`, the folder and namespaces `manfriday`,
-  `deps.edn`, `cljd.edn`, and `lib/main.dart`.
-- **App id:** replace `com.example.manfriday` in `ios/`, `macos/` and `android/`.
+- **App id:** `com.example.eliza` is a placeholder. Replace it in `ios/`, `macos/` and `android/`.
 - **Sample media:** replace the files in `assets/`. The samples were generated for this
   project and are under its license.
 

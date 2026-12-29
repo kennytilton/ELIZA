@@ -1,4 +1,4 @@
-(ns manfriday.items
+(ns eliza.items
   "Items: the app's sample data. Nothing saved is ever changed. Each save or
    delete appends one fact, a line of JSON, to a file, and the items are what the
    facts add up to (fold-facts). The file is therefore also the full history.
@@ -10,11 +10,11 @@
     ["package:path_provider/path_provider.dart" :as path]
     [clojure.string :as str]
     [tilton.mx.api :refer [cF cI dp dpm make mget mset! now-ms]]
-    [manfriday.nav :as nav]
-    [manfriday.settings :as settings]
-    [manfriday.util :as util]))
+    [eliza.nav :as nav]
+    [eliza.settings :as settings]
+    [eliza.util :as util]))
 
-(def file-name "manfriday-items.jsonl")
+(def file-name "eliza-items.jsonl")
 
 ;; --- facts ---------------------------------------------------------------
 

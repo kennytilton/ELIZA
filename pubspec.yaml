@@ -1,5 +1,5 @@
-name: manfriday
-description: "A starter app for Flutter/MX: ClojureDart, Flutter and Matrix."
+name: eliza
+description: "ELIZA, from Joseph Weizenbaum's original source, in Flutter/MX."
 publish_to: 'none'
 version: 1.0.0+1
 

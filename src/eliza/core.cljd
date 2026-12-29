@@ -1,4 +1,4 @@
-(ns manfriday.core
+(ns eliza.core
   "The app's root model and its frame: which page shows, under which app bar.
 
    State that more than one page uses lives on the root, :app. Each page is a
@@ -8,15 +8,15 @@
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :as fx]
     [tilton.mx.api :refer [cF cF+ cF+n cFonce cI mget wmx-iso]]
-    [manfriday.audio :as audio]
-    [manfriday.chart-page :refer [chart-page]]
-    [manfriday.items :as items]
-    [manfriday.items-page :as items-page]
-    [manfriday.landing :refer [landing-page]]
-    [manfriday.media-page :refer [media-page]]
-    [manfriday.nav :as nav]
-    [manfriday.settings :as settings]
-    [manfriday.settings-page :refer [settings-page]]))
+    [eliza.audio :as audio]
+    [eliza.chart-page :refer [chart-page]]
+    [eliza.items :as items]
+    [eliza.items-page :as items-page]
+    [eliza.landing :refer [landing-page]]
+    [eliza.media-page :refer [media-page]]
+    [eliza.nav :as nav]
+    [eliza.settings :as settings]
+    [eliza.settings-page :refer [settings-page]]))
 
 (def seed-color m/Colors.teal)
 
@@ -65,7 +65,7 @@
 
 (defn make-app []
   (fx/material-app
-    {:title "ManFriday"
+    {:title "ELIZA"
      :debugShowCheckedModeBanner false
      :theme (app-theme m/Brightness.light)
      :darkTheme (app-theme m/Brightness.dark)

@@ -1,11 +1,11 @@
-(ns manfriday.landing
+(ns eliza.landing
   "The first page. It has no app bar."
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
     ["package:flutter/painting.dart" :as p]
     [tilton.fmx.api :refer [dart-cb] :as fx]
-    [manfriday.nav :as nav]))
+    [eliza.nav :as nav]))
 
 (def destinations [:items :media :chart :settings])
 
@@ -32,7 +32,7 @@
       (fx/safe-area
         (fx/column
           {:mainAxisAlignment m/MainAxisAlignment.center}
-          (m/Text "ManFriday"
+          (m/Text "ELIZA"
             .style (m/TextStyle .fontSize 40.0 .color m/Colors.white))
           (m/SizedBox .height 8.0)
           (m/Text "A starter app for Flutter/MX"

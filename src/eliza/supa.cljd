@@ -1,4 +1,4 @@
-(ns manfriday.supa
+(ns eliza.supa
   "Optional Supabase connection. Without SUPA_URL and SUPA_KEY at build time the
    app never touches the network and keeps everything on the device.
 

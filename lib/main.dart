@@ -1,1 +1,1 @@
-export "cljd-out/manfriday/main.dart" show main;
+export "cljd-out/eliza/main.dart" show main;

@@ -1,4 +1,4 @@
-(ns manfriday.items-page
+(ns eliza.items-page
   "The Items list and the Item editor."
   (:require
     ["package:flutter/material.dart" :as m]
@@ -8,10 +8,10 @@
     [tilton.fmx.api :refer [dart-cb] :as fx]
     [tilton.mx.api :refer [cF cFonce mget wmx-iso]]
     [tilton.mx.model.core :as md]
-    [manfriday.alert :as alert]
-    [manfriday.items :as items]
-    [manfriday.nav :as nav]
-    [manfriday.util :as util]))
+    [eliza.alert :as alert]
+    [eliza.items :as items]
+    [eliza.nav :as nav]
+    [eliza.util :as util]))
 
 ;; --- list ----------------------------------------------------------------
 

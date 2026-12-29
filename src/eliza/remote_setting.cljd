@@ -1,11 +1,11 @@
-(ns manfriday.remote-setting
+(ns eliza.remote-setting
   "Each setting as one row in Supabase, owned by the signed-in user. Every
    function does nothing unless supa/connected?."
   (:require
     ["package:supabase_flutter/supabase_flutter.dart" :as sb]
     [tilton.mx.api :refer [dp dpm]]
-    [manfriday.supa :as supa]
-    [manfriday.util :as util]))
+    [eliza.supa :as supa]
+    [eliza.util :as util]))
 
 (defn- ^sb/SupabaseQueryBuilder table []
   (.from (supa/client) supa/settings-table))

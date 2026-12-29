@@ -1,11 +1,11 @@
-(ns manfriday.settings-page
+(ns eliza.settings-page
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :refer [dart-cb] :as fx]
     [tilton.mx.api :refer [cF]]
-    [manfriday.settings :as settings]
-    [manfriday.supa :as supa]))
+    [eliza.settings :as settings]
+    [eliza.supa :as supa]))
 
 (defn- toggle-row
   "A checkbox row for the boolean setting SLOT."

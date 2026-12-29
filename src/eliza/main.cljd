@@ -1,4 +1,4 @@
-(ns manfriday.main
+(ns eliza.main
   "Startup: error reporting, Supabase if configured, then the app."
   (:require
     ["dart:async" :as async]
@@ -10,9 +10,9 @@
     [tilton.mx.api :refer [dp mget?]]
     [tilton.mx.base :as mxb]
     [tilton.mx.cell.base :as cty]
-    [manfriday.audio :as audio]
-    [manfriday.core :as app]
-    [manfriday.supa :as supa]))
+    [eliza.audio :as audio]
+    [eliza.core :as app]
+    [eliza.supa :as supa]))
 
 (def log-categories
   "Which (dpm model category label ...) calls print. Add :nav, :items, :settings,

@@ -1,4 +1,4 @@
-(ns manfriday.alert
+(ns eliza.alert
   "The app's pop-up alerts. A dialog is plain Flutter: it opens in its own
    route, outside the app's Matrix tree, so it is built of native m/ widgets."
   (:require

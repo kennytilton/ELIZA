@@ -1,4 +1,4 @@
-(ns manfriday.settings
+(ns eliza.settings
   "The app's settings: one Matrix model, one input cell per setting, saved to a
    JSON file on the device and, when Supabase is connected, to the user's rows
    there.
@@ -12,10 +12,10 @@
     [tilton.mx.foundation :refer [PObserver]]
     [tilton.mx.model.peek :refer [Model]]
     [tilton.mx.api :as mx :refer [cI dp dpm make mget mset!]]
-    [manfriday.remote-setting :as remote]
-    [manfriday.util :as util]))
+    [eliza.remote-setting :as remote]
+    [eliza.util :as util]))
 
-(def file-name "manfriday-settings.json")
+(def file-name "eliza-settings.json")
 
 (def setting-defaults
   {:dark-mode? false

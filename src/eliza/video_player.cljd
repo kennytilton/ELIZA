@@ -1,4 +1,4 @@
-(ns manfriday.video-player
+(ns eliza.video-player
   "A player for a video in the app's assets: the video, a timeline, and buttons
    for speed, single frames, and play or pause.
 
@@ -12,7 +12,7 @@
     ["package:video_player/video_player.dart" :as vp]
     [tilton.fmx.api :as fx]
     [tilton.mx.api :refer [cF+ cFonce dp dpm mget wmx-iso]]
-    [manfriday.settings :as settings]))
+    [eliza.settings :as settings]))
 
 (def speed-options [0.5 0.75 1.0 1.5 2.0])
 

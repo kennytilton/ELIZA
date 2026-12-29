@@ -1,4 +1,4 @@
-(ns manfriday.audio
+(ns eliza.audio
   "One audio player for the app, in a model that the root owns. :playing-id is
    the id of the track that is playing, or nil."
   (:require

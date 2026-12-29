@@ -1,4 +1,4 @@
-(ns manfriday.nav
+(ns eliza.nav
   "Navigation is one input cell on the app root, :trail: a vector of page ids,
    the page on screen last. Opening a page or going back is one mset! of
    :trail, and everything else (:current-page-id, the title, whether Back

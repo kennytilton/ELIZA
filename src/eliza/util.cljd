@@ -1,4 +1,4 @@
-(ns manfriday.util
+(ns eliza.util
   "Small helpers with no dependency on the rest of the app."
   (:require
     ["dart:convert" :as convert]

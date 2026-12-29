@@ -1,12 +1,12 @@
-(ns manfriday.media-page
+(ns eliza.media-page
   "Sample audio tracks and a sample video, all from the app's assets."
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :refer [dart-cb] :as fx]
     [tilton.mx.api :refer [cF mget]]
-    [manfriday.audio :as audio]
-    [manfriday.video-player :as video-player]))
+    [eliza.audio :as audio]
+    [eliza.video-player :as video-player]))
 
 (def sample-video "assets/video/sample.mp4")
 
