@@ -7,9 +7,10 @@
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :as fx]
-    [tilton.mx.api :refer [cF cF+ cF+n cFonce cI mget with-cc wmx-iso]]
+    [tilton.mx.api :refer [cF cF+ cF+n cFonce cI dp mget with-cc wmx-iso]]
     [eliza.audio :as audio]
     [eliza.chart-page :refer [chart-page]]
+    [eliza.conversation :as conversation]
     [eliza.items :as items]
     [eliza.items-page :as items-page]
     [eliza.landing :refer [landing-page]]
@@ -80,7 +81,7 @@
      :trail           (cI nav/initial-trail)
      :current-page-id (cF+ [:watch (fn [_ me _ old-page-id _]
                                      ;; By Back or by Settings, leaving ends speech.
-                                     (when (= :speech old-page-id)
+                                     (when (contains? #{:landing :speech} old-page-id)
                                        (with-cc :leave-speech
                                          (voice/hush! me))))]
                         (peek (mget me :trail)))
@@ -95,6 +96,15 @@
      ;; --- audio and speech
      :audio           (cFonce (audio/make-audio me))
      :voice           (cFonce (voice/make-voice me))
+     :conversation    (cFonce (conversation/make-conversation me))
+     ;; The line of the transcript that ELIZA speaks. A new one is spoken at once.
+     :utterance       (cF+ [:watch (fn [_ me line _ _]
+                                     (dp :utterance-changed line)
+                                     (when line
+                                       (with-cc :speak-line
+                                         (voice/say! me
+                                           (conversation/spoken-form (:text line))))))]
+                        (conversation/utterance me))
      :muted?          (cF+ [:watch (fn [_ me muted? _ _]
                                      (audio/set-muted! (mget me :audio) muted?)
                                      (when muted?

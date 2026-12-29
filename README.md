@@ -14,7 +14,9 @@ is almost all vibe built by AI.
 
 It has:
 
-- a landing page, an app bar with Back, and navigation;
+- a landing page with ELIZA's transcript, shown and spoken. So far it holds only the
+  opening line of the 1965 script;
+- an app bar with Back, and navigation;
 - **Items**: a list and an editor, saved on the device;
 - **Media**: audio tracks and a video player;
 - **Chart**: the items' amounts as a line chart;
@@ -67,7 +69,8 @@ It runs the code that `run.sh` last compiled, and it has no hot restart.
 | `main.cljd` | Startup, error reporting, and which log categories print |
 | `core.cljd` | The root model, the app bar, and which page shows |
 | `nav.cljd` | Page titles, `go!` and `back!` |
-| `landing.cljd` | The first page |
+| `landing.cljd` | The first page, with the transcript |
+| `conversation.cljd` | The lines of the transcript, and which one ELIZA speaks |
 | `items.cljd`, `items_page.cljd` | The items and their pages |
 | `audio.cljd`, `video_player.cljd`, `media_page.cljd` | Audio and video |
 | `chart_page.cljd` | The chart |

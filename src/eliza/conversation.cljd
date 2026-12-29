@@ -1,0 +1,54 @@
+(ns eliza.conversation
+  "The transcript: what ELIZA and the user have said, oldest first. It is one
+   input cell, :lines, on the root's :conversation model, and it only grows. The
+   landing page shows it. The root's :utterance cell follows it, and so ELIZA
+   speaks each line of its own as it arrives: to make ELIZA say something, add it
+   here with add-line!.
+
+   A line is {:id :speaker :text}. :id is its place in :lines, and :speaker is
+   :eliza or :user."
+  (:require
+    [clojure.string :as str]
+    [tilton.mx.api :refer [cI dp make mget mset!]]))
+
+(def opening-text
+  "The first thing ELIZA says, from the 1965 DOCTOR script. It is the first line
+   of ELIZA/src/ELIZA/tape.100, in the original's capitals."
+  "HOW DO YOU DO.  I AM THE DOCTOR.  PLEASE SIT DOWN AT THE TYPEWRITER AND TELL ME YOUR PROBLEM.")
+
+(defn make-conversation [root]
+  (dp :conversation-made :opening opening-text)
+  (make
+    :name :conversation
+    :mx [root :conversation]
+    :lines (cI [{:id 0 :speaker :eliza :text opening-text}])))
+
+(defn lines [root]
+  (mget (mget root :conversation) :lines))
+
+(defn add-line! [root speaker text]
+  (let [so-far (lines root)
+        line {:id (count so-far) :speaker speaker :text text}]
+    (dp :conversation-add-line line)
+    (mset! (mget root :conversation) :lines (conj so-far line)))
+  nil)
+
+(defn utterance
+  "The line that ELIZA should speak: its latest. Nil until the settings have
+   loaded, because they say whether the app is muted."
+  [root]
+  (let [settings (mget root :settings)
+        line (last (filter #(= :eliza (:speaker %)) (lines root)))]
+    (dp :utterance :settings-loaded? (some? settings) :line line)
+    (when settings
+      line)))
+
+(defn spoken-form
+  "TEXT in ordinary upper and lower case, for the voice. ELIZA writes in capitals,
+   and a voice may spell out a word in capitals as if it were initials."
+  [^String text]
+  (-> (.toLowerCase text)
+    (str/replace #"\bi\b" "I")
+    (str/replace #"(^|[.?!]\s+)([a-z])"
+      (fn [[_ before ^String letter]]
+        (str before (.toUpperCase letter))))))

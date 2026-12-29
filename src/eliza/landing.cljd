@@ -1,25 +1,72 @@
 (ns eliza.landing
-  "The first page. It has no app bar."
+  "The first page: ELIZA's name, the transcript, and buttons for the other pages.
+   It has no app bar."
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
     ["package:flutter/painting.dart" :as p]
     [tilton.fmx.api :refer [dart-cb] :as fx]
+    [tilton.mx.api :refer [cF cF+ cFonce dp mget]]
+    [tilton.mx.model.core :as md]
+    [eliza.conversation :as conversation]
     [eliza.nav :as nav]))
+
+;; --- the transcript ------------------------------------------------------
+
+(defn- scroll-to-end!
+  "Bring the newest line into view. A new line has no height until the next frame
+   is laid out, so wait for that."
+  [^m/ScrollController scroller line-count]
+  (.addPostFrameCallback w/WidgetsBinding.instance
+    (fn [_]
+      (if (.-hasClients scroller)
+        (let [end (.-maxScrollExtent (.-position scroller))]
+          (dp :transcript-scroll :lines line-count :from (.-offset scroller) :to end)
+          (.animateTo scroller end
+            .duration (Duration .milliseconds 300)
+            .curve m/Curves.easeOut))
+        (dp :transcript-scroll :branch :not-on-screen :lines line-count))
+      nil))
+  nil)
+
+(defn- transcript-line [root id]
+  (let [{:keys [speaker text] :as line} (nth (conversation/lines root) id)]
+    (dp :transcript-line-made line)
+    (fx/padding
+      {:padding (m/EdgeInsets.only .bottom 16.0)}
+      {:name :transcript-line
+       :line-id id}
+      (m/Text text
+        .style (m/TextStyle
+                 .fontSize 20.0
+                 .height 1.4
+                 .color (if (= :eliza speaker) m/Colors.white m/Colors.white70))))))
+
+(defn- transcript [root]
+  (fx/single-child-scroll-view
+    {:controller (cFonce (m/ScrollController))
+     :padding (m/EdgeInsets.symmetric .horizontal 24.0 .vertical 16.0)}
+    {:name :transcript
+     :line-count (cF+ [:watch (fn [_ me line-count _ _]
+                                (scroll-to-end! (mget me :controller) line-count))]
+                   (count (conversation/lines root)))}
+    (fx/column
+      {:crossAxisAlignment m/CrossAxisAlignment.stretch}
+      ;; Lines are only ever added, so kid-values-kids makes just the new row.
+      {:kid-values (cF (mapv :id (conversation/lines root)))
+       :kid-key (fn [row] (mget row :line-id))
+       :kid-factory (fn [_column id] (transcript-line root id))}
+      (md/kid-values-kids me _cache))))
+
+;; --- the other pages -----------------------------------------------------
 
 (def destinations [:items :media :chart :speech :settings])
 
 (defn- destination-button [root page-id]
-  (fx/padding
-    {:padding (m/EdgeInsets.only .bottom 12.0)}
-    (fx/sized-box
-      {:width 240.0 :height 48.0}
-      (fx/outlined-button
-        {:onPressed (dart-cb [] (nav/go! root page-id))
-         :style (m/OutlinedButton.styleFrom
-                  .foregroundColor m/Colors.white
-                  .side (m/BorderSide .color m/Colors.white54))}
-        (m/Text (nav/page-title page-id))))))
+  (fx/text-button
+    {:onPressed (dart-cb [] (nav/go! root page-id))
+     :style (m/TextButton.styleFrom .foregroundColor m/Colors.white70)}
+    (m/Text (nav/page-title page-id))))
 
 (defn landing-page [root]
   (fx/sized-box+expand
@@ -31,11 +78,13 @@
                                  .colors [(m/Color 0xff123c4a) (m/Color 0xff0b1a24)]))}
       (fx/safe-area
         (fx/column
-          {:mainAxisAlignment m/MainAxisAlignment.center}
+          {:crossAxisAlignment m/CrossAxisAlignment.stretch}
+          (m/SizedBox .height 16.0)
           (m/Text "ELIZA"
+            .textAlign m/TextAlign.center
             .style (m/TextStyle .fontSize 40.0 .color m/Colors.white))
-          (m/SizedBox .height 8.0)
-          (m/Text "A starter app for Flutter/MX"
-            .style (m/TextStyle .fontSize 17.0 .color m/Colors.white70))
-          (m/SizedBox .height 40.0)
-          (mapv #(destination-button root %) destinations))))))
+          (fx/expanded
+            (transcript root))
+          (fx/wrap
+            {:alignment m/WrapAlignment.center}
+            (mapv #(destination-button root %) destinations)))))))
