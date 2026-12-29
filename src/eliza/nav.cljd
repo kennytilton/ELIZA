@@ -13,6 +13,7 @@
    :item "Item"
    :media "Media"
    :chart "Chart"
+   :speech "Speech"
    :settings "Settings"})
 
 (defn page-title [page-id]

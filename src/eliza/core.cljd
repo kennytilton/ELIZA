@@ -7,7 +7,7 @@
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :as fx]
-    [tilton.mx.api :refer [cF cF+ cF+n cFonce cI mget wmx-iso]]
+    [tilton.mx.api :refer [cF cF+ cF+n cFonce cI mget with-cc wmx-iso]]
     [eliza.audio :as audio]
     [eliza.chart-page :refer [chart-page]]
     [eliza.items :as items]
@@ -16,7 +16,9 @@
     [eliza.media-page :refer [media-page]]
     [eliza.nav :as nav]
     [eliza.settings :as settings]
-    [eliza.settings-page :refer [settings-page]]))
+    [eliza.settings-page :refer [settings-page]]
+    [eliza.speech-page :refer [speech-page]]
+    [eliza.voice :as voice]))
 
 (def seed-color m/Colors.teal)
 
@@ -61,6 +63,7 @@
     :item (items-page/item-page root)
     :media (media-page root)
     :chart (chart-page root)
+    :speech (speech-page root)
     :settings (settings-page root)))
 
 (defn make-app []
@@ -75,7 +78,12 @@
     {:name            :app
      ;; --- navigation
      :trail           (cI nav/initial-trail)
-     :current-page-id (cF (peek (mget me :trail)))
+     :current-page-id (cF+ [:watch (fn [_ me _ old-page-id _]
+                                     ;; By Back or by Settings, leaving ends speech.
+                                     (when (= :speech old-page-id)
+                                       (with-cc :leave-speech
+                                         (voice/hush! me))))]
+                        (peek (mget me :trail)))
      ;; --- settings: nil until loaded; read them with settings/setting
      :settings        (cF+ [:async? true]
                         (settings/load! me))
@@ -84,10 +92,13 @@
                         (items/load-store!))
      :items           (cF (items/fold-facts (:facts (mget me :item-store))))
      :draft           (cI nil)
-     ;; --- audio
+     ;; --- audio and speech
      :audio           (cFonce (audio/make-audio me))
+     :voice           (cFonce (voice/make-voice me))
      :muted?          (cF+ [:watch (fn [_ me muted? _ _]
-                                     (audio/set-muted! (mget me :audio) muted?))]
+                                     (audio/set-muted! (mget me :audio) muted?)
+                                     (when muted?
+                                       (voice/stop-speaking!)))]
                         (settings/setting me :muted?))}
     ;; Each widget macro below binds its own `me`, so name the root first.
     (let [root me]

@@ -18,6 +18,7 @@ It has:
 - **Items**: a list and an editor, saved on the device;
 - **Media**: audio tracks and a video player;
 - **Chart**: the items' amounts as a line chart;
+- **Speech**: the app speaks, and listens to you;
 - **Settings**: saved on the device and, if you want, in Supabase.
 
 It needs no account and no key.
@@ -70,6 +71,7 @@ It runs the code that `run.sh` last compiled, and it has no hot restart.
 | `items.cljd`, `items_page.cljd` | The items and their pages |
 | `audio.cljd`, `video_player.cljd`, `media_page.cljd` | Audio and video |
 | `chart_page.cljd` | The chart |
+| `voice.cljd`, `speech_page.cljd` | Speaking and listening, and a page to try them |
 | `settings.cljd`, `settings_page.cljd` | The settings and their page |
 | `supa.cljd`, `remote_setting.cljd` | The optional Supabase connection |
 | `alert.cljd`, `util.cljd` | Dialogs, JSON, numbers and dates |
@@ -106,6 +108,16 @@ and its children. Each may use cells.
 2. Add its cell to `make-settings` in the same file.
 3. Read it with `(settings/setting root :my-setting)` and change it with
    `(settings/set-setting! root :my-setting value)`. Saving is automatic.
+
+## Speak and listen
+
+`(voice/say! root "How do you do.")` speaks. `(voice/listen! root (fn [text] ...))`
+listens until the user pauses, then calls the function with their words. The first
+`listen!` asks the user for permission. The recognizer may send audio to Apple or Google.
+
+`vendor/speech_to_text` is version 7.5.0 of
+[speech_to_text](https://pub.dev/packages/speech_to_text), under its own license, with
+two fixes marked `EMPTYSTEP PATCH`.
 
 ## Use Supabase (optional)
 

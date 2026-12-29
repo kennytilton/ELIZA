@@ -17,6 +17,11 @@ dependencies:
   fl_chart: ^1.2.0
   # The Media page.
   just_audio: ^0.10.0
+  flutter_tts: ^4.2.5
+  # speech_to_text 7.5.0 with two fixes to its iOS and macOS code, from
+  # EmptyStep. Search SpeechToTextPlugin.swift for EMPTYSTEP PATCH.
+  speech_to_text:
+    path: vendor/speech_to_text
   video_player: ^2.9.0
   # Optional: used only when SUPA_URL and SUPA_KEY are given at build time.
   supabase_flutter: ^2.3.4

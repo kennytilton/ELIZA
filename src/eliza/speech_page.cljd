@@ -1,0 +1,50 @@
+(ns eliza.speech-page
+  "Tries out speech: the app says a greeting, or repeats what it hears."
+  (:require
+    ["package:flutter/material.dart" :as m]
+    ["package:flutter/widgets.dart" :as w]
+    [tilton.fmx.api :refer [dart-cb] :as fx]
+    [tilton.mx.api :refer [cF dp mget]]
+    [eliza.voice :as voice]))
+
+(def greeting "How do you do. Please tell me your problem.")
+
+(defn- toggle-listening! [root]
+  (dp :speech-page-listen-tapped)
+  (if (voice/active? (mget root :voice))
+    (voice/end-turn! root)
+    (voice/listen! root
+      (fn [text]
+        (dp :speech-page-heard text)
+        (voice/say! root text)
+        nil)))
+  nil)
+
+(defn- phase-label [voice]
+  (cond
+    (mget voice :notice) (mget voice :notice)
+    (mget voice :speaking?) "Speaking..."
+    :else (case (mget voice :phase)
+            :starting "Getting ready..."
+            :listening "Listening. Pause when you are done."
+            :finishing "One moment..."
+            "Tap Listen and say something. ELIZA will repeat it.")))
+
+(defn speech-page [root]
+  (let [voice (mget root :voice)]
+    (fx/single-child-scroll-view
+      {:padding (m/EdgeInsets.all 16.0)}
+      (fx/column
+        {:crossAxisAlignment m/CrossAxisAlignment.stretch}
+        (fx/text (phase-label voice))
+        (m/SizedBox .height 24.0)
+        (fx/text {:style (m/TextStyle .fontSize 22.0)}
+          (mget voice :transcript))
+        (m/SizedBox .height 24.0)
+        (fx/filled-button
+          {:onPressed (dart-cb [] (toggle-listening! root))}
+          (fx/text (if (voice/active? voice) "Done" "Listen")))
+        (m/SizedBox .height 12.0)
+        (fx/outlined-button
+          {:onPressed (dart-cb [] (voice/say! root greeting) nil)}
+          (m/Text "Say the greeting"))))))

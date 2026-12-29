@@ -7,7 +7,7 @@
     [tilton.fmx.api :refer [dart-cb] :as fx]
     [eliza.nav :as nav]))
 
-(def destinations [:items :media :chart :settings])
+(def destinations [:items :media :chart :speech :settings])
 
 (defn- destination-button [root page-id]
   (fx/padding

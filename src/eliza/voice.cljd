@@ -1,0 +1,255 @@
+(ns eliza.voice
+  "Speech in both directions, adapted from EmptyStep: say! speaks a text
+   (flutter_tts), and listen! turns what the user says into text
+   (speech_to_text). They take turns: speaking ends listening, and listening
+   ends speaking, so the app never hears itself.
+
+   The root owns one :voice model. Its :phase follows the microphone:
+     :off -> :starting -> :listening -> :finishing -> :off
+   :finishing means the microphone is off and the last words are still to come.
+
+   Nothing here asks for permission until the first listen!."
+  (:require
+    ["dart:io" :as io]
+    ["package:flutter_tts/flutter_tts.dart" :as fts
+     :refer [FlutterTts IosTextToSpeechAudioCategory
+             IosTextToSpeechAudioCategoryOptions IosTextToSpeechAudioMode]]
+    ["package:speech_to_text/speech_recognition_error.dart" :as stte]
+    ["package:speech_to_text/speech_recognition_result.dart" :as sttr]
+    ["package:speech_to_text/speech_to_text.dart" :as stt]
+    [tilton.mx.api :refer [cI dp make mget mset! wmx-iso]]
+    [eliza.settings :as settings]))
+
+(def ^stt/SpeechToText STT (stt/SpeechToText))
+
+(def ^FlutterTts TTS (FlutterTts))
+
+(def pause-ms
+  "This much silence ends the user's turn."
+  3000)
+
+(def listen-limit-ms
+  "The longest turn. Apple asks apps to keep a recognition under one minute."
+  55000)
+
+(def not-allowed-notice
+  "ELIZA cannot listen. Allow it to use the microphone and speech recognition in this device's privacy settings.")
+
+(def failed-notice
+  "Listening failed. Please try again.")
+
+(def ^:private benign-stt-errors
+  ;; Hearing nothing is not a failure worth telling the user about.
+  #{"error_no_match" "error_speech_timeout" "error_busy" "error_request_cancelled"})
+
+;; The recognizer and its callbacks outlive a hot reload, which makes a new
+;; :voice model, so the callbacks find the model here.
+(defonce ^:private live-voice (atom nil))
+
+;; What to do with the user's words when their turn ends; nil between turns.
+(defonce ^:private on-heard (atom nil))
+
+(defn make-voice [root]
+  (let [voice (make
+                :name :voice
+                :mx [root :voice]
+                :phase (cI :off)
+                ;; What the recognizer makes of this turn so far. It revises
+                ;; earlier words as it goes, so each result replaces the last.
+                :transcript (cI "")
+                :speaking? (cI false)
+                ;; What went wrong, for the user to read, or nil.
+                :notice (cI nil))]
+    (reset! live-voice voice)
+    (dp :voice-made)
+    voice))
+
+(defn active?
+  "True while the microphone is on or about to be."
+  [voice]
+  (contains? #{:starting :listening} (mget voice :phase)))
+
+;; --- text to speech ------------------------------------------------------
+
+(defonce ^:private tts-ready? (atom false))
+
+(defn- tts-status! [speaking? label]
+  (dp :tts-status label)
+  (wmx-iso (mset! @live-voice :speaking? speaking?))
+  nil)
+
+(defn- ^:async prepare-tts!
+  "Once per run, before the first speech."
+  []
+  (when-not @tts-ready?
+    (reset! tts-ready? true)
+    (dp :tts-prepare :ios? io/Platform.isIOS)
+    (.setStartHandler TTS (fn [] (tts-status! true :start)))
+    (.setCompletionHandler TTS (fn [] (tts-status! false :completion)))
+    (.setCancelHandler TTS (fn [] (tts-status! false :cancel)))
+    (.setErrorHandler TTS (fn [e]
+                            (dp :tts-error e)
+                            (tts-status! false :error)))
+    (await (.setVolume TTS 1.0))
+    ;; These two exist only on iOS. Playback is enough: speech_to_text switches
+    ;; to a recording category while it listens, then puts this one back.
+    (when io/Platform.isIOS
+      (await (.setIosAudioCategory TTS
+               IosTextToSpeechAudioCategory.playback
+               [IosTextToSpeechAudioCategoryOptions.mixWithOthers]
+               IosTextToSpeechAudioMode.defaultMode))
+      (await (.setSharedInstance TTS true))))
+  nil)
+
+;; --- stopping ------------------------------------------------------------
+
+(defn- drop-turn!
+  "Turn the microphone off and forget the words of this turn."
+  [voice]
+  (when (not= :off (mget voice :phase))
+    (dp :stt-drop-turn :phase (mget voice :phase))
+    (reset! on-heard nil)
+    (.cancel STT)
+    (mset! voice :phase :off))
+  nil)
+
+(defn stop-speaking! []
+  (dp :tts-stop-requested)
+  (.stop TTS)
+  nil)
+
+(defn hush!
+  "Stop both directions, for a user who is leaving. From a :watch or an
+   observer, call it inside with-cc."
+  [root]
+  (dp :voice-hush)
+  (drop-turn! (mget root :voice))
+  (stop-speaking!)
+  nil)
+
+(defn ^:async say!
+  "Speak TEXT, cutting off anything being said. Muted, say nothing."
+  [root ^String text]
+  (if (settings/setting root :muted?)
+    (dp :say-skipped :branch :muted :text text)
+    (try
+      (dp :say text)
+      (drop-turn! (mget root :voice))
+      (await (prepare-tts!))
+      (await (.stop TTS))
+      (dp :say-result (await (.speak TTS text)) :text text)
+      (catch Object e
+        (dp :say-failed :text text :exception e))))
+  nil)
+
+;; --- speech to text ------------------------------------------------------
+
+(defn- finish-turn!
+  "The recognizer is done: hand over what it heard. It can report done twice;
+   the first report takes the handler."
+  [voice]
+  (let [heard! @on-heard
+        text (.trim ^String (mget voice :transcript))]
+    (dp :stt-turn-done :text text :handler? (some? heard!))
+    (reset! on-heard nil)
+    (mset! voice :phase :off)
+    (when (and heard! (not= "" text))
+      (heard! text)))
+  nil)
+
+(defn- on-status
+  "The plugin sends done only after the final words, so the turn ends there and
+   not at the final result. On iOS the audio session is free by then too."
+  [status]
+  (wmx-iso
+    (let [voice @live-voice]
+      (dp :stt-status status :phase (mget voice :phase) :turn? (some? @on-heard))
+      (cond
+        ;; Left over from a dropped turn.
+        (nil? @on-heard) nil
+        (= "listening" status) (mset! voice :phase :listening)
+        (= "notListening" status) (when (= :listening (mget voice :phase))
+                                    (mset! voice :phase :finishing))
+        (= "done" status) (finish-turn! voice))))
+  nil)
+
+(defn- on-error [^stte/SpeechRecognitionError err]
+  (wmx-iso
+    (let [msg (.-errorMsg err)
+          benign? (contains? benign-stt-errors msg)]
+      (dp :stt-error msg :permanent? (.-permanent err) :benign? benign?
+        :turn? (some? @on-heard))
+      (when (and @on-heard (not benign?))
+        (mset! @live-voice :notice failed-notice))))
+  nil)
+
+(defn- on-result [^sttr/SpeechRecognitionResult r]
+  (wmx-iso
+    (dp :stt-transcript (.-recognizedWords r) :final? (.-finalResult r)
+      :confidence (.-confidence r) :turn? (some? @on-heard))
+    (when @on-heard
+      (mset! @live-voice :transcript (.-recognizedWords r))))
+  nil)
+
+(defn- give-up! [voice notice]
+  (dp :stt-give-up notice)
+  (reset! on-heard nil)
+  (mset! voice :phase :off)
+  (mset! voice :notice notice)
+  nil)
+
+(defn ^:async listen!
+  "Take one turn from the user: listen until they pause, then call HEARD! with
+   their words. A turn with no words does not call it. The first call asks for
+   permission to use the microphone and speech recognition."
+  [root heard!]
+  (let [voice (mget root :voice)]
+    (dp :listen :phase (mget voice :phase))
+    (drop-turn! voice)
+    (reset! on-heard heard!)
+    (mset! voice :notice nil)
+    (mset! voice :transcript "")
+    (mset! voice :phase :starting)
+    (try
+      (await (.stop TTS))
+      (let [ready? (await (.initialize STT .onStatus on-status .onError on-error))
+            allowed? (await (.-hasPermission STT))]
+        (dp :stt-initialized :ready? ready? :allowed? allowed?
+          :still-wanted? (identical? heard! @on-heard))
+        (cond
+          ;; The user left or stopped while the permission question was up.
+          (not (identical? heard! @on-heard)) nil
+
+          (not (and ready? allowed?))
+          (wmx-iso (give-up! voice not-allowed-notice))
+
+          :else
+          (await (.listen STT
+                   .onResult on-result
+                   .listenOptions
+                   (stt/SpeechListenOptions
+                     .listenMode stt/ListenMode.dictation
+                     .autoPunctuation false
+                     ;; EmptyStep used true, for five fixed words. Open
+                     ;; conversation needs the larger vocabulary, so the system
+                     ;; may send the audio to its maker's servers.
+                     .onDevice false
+                     .cancelOnError false
+                     .pauseFor (Duration .milliseconds pause-ms)
+                     .listenFor (Duration .milliseconds listen-limit-ms))))))
+      (catch Object e
+        (dp :listen-failed :exception e)
+        (when (identical? heard! @on-heard)
+          (wmx-iso (give-up! voice failed-notice))))))
+  nil)
+
+(defn end-turn!
+  "The user says they are done talking. The words so far still count."
+  [root]
+  (let [voice (mget root :voice)]
+    (dp :end-turn :phase (mget voice :phase))
+    (if (= :listening (mget voice :phase))
+      (do (mset! voice :phase :finishing)
+          (.stop STT))
+      (drop-turn! voice)))
+  nil)

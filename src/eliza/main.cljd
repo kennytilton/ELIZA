@@ -12,7 +12,8 @@
     [tilton.mx.cell.base :as cty]
     [eliza.audio :as audio]
     [eliza.core :as app]
-    [eliza.supa :as supa]))
+    [eliza.supa :as supa]
+    [eliza.voice :as voice]))
 
 (def log-categories
   "Which (dpm model category label ...) calls print. Add :nav, :items, :settings,
@@ -31,11 +32,14 @@
       true)))
 
 (defn- stop-audio!
-  "A hot reload rebuilds the app, but a playing track would play on."
+  "A hot reload rebuilds the app, but a playing track, speech or an open
+   microphone would go on."
   []
   (when-let [root @fx/*fx-app*]
     (when-let [a (mget? root :audio)]
-      (audio/stop! a)))
+      (audio/stop! a))
+    (when (mget? root :voice)
+      (voice/hush! root)))
   nil)
 
 (defn ^:async start-app! []

@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>ELIZA listens through the microphone when you tap Listen, so that you can talk to it.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>ELIZA turns what you say into text, so that it can answer you.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
