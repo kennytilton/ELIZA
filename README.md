@@ -1,3 +1,9 @@
+# ELIZA
+
+An app in progress, based on Joseph Weizenbaum's original ELIZA. His 1965 source is in
+[`ELIZA/`](ELIZA/README.md), with its own licenses. The app code is still the
+[ManFriday](https://github.com/kennytilton/ManFriday) starter, described below.
+
 # ManFriday
 
 A starter app for Flutter/MX: [Flutter](https://flutter.dev), programmed in
@@ -129,4 +135,4 @@ and its children. Each may use cells.
   [wiki](https://github.com/kennytilton/flutter-mx/wiki)
 - `AGENTS.md` here: rules for writing Matrix code, for people and for AI tools
 
-License: [MIT](LICENSE)
+License: [MIT](LICENSE), except [`ELIZA/`](ELIZA/README.md#license)
