@@ -1,36 +1,73 @@
 (ns eliza.conversation
-  "The transcript: what ELIZA and the user have said, oldest first. It is one
-   input cell, :lines, on the root's :conversation model, and it only grows. The
-   landing page shows it. The root's :utterance cell follows it, and so ELIZA
-   speaks each line of its own as it arrives: to make ELIZA say something, add it
-   here with add-line!.
+  "The conversation: what the user has said, and from that the whole transcript.
+
+   The root's :conversation model has one input cell, :user-lines, which only
+   grows. Its :lines is a formula: the script's opening, then each of the user's
+   lines with ELIZA's reply. The landing page shows it. The root's :utterance cell
+   follows it, and so ELIZA speaks each reply as it arrives.
 
    A line is {:id :speaker :text}. :id is its place in :lines, and :speaker is
    :eliza or :user."
   (:require
+    ["package:flutter/services.dart" :as services]
     [clojure.string :as str]
-    [tilton.mx.api :refer [cI dp make mget mset!]]))
+    [tilton.mx.api :refer [cF cI dp make mget mset!]]
+    [eliza.reply :as reply]
+    [eliza.script :as script]))
 
-(def opening-text
-  "The first thing ELIZA says, from the 1965 DOCTOR script. It is the first line
-   of ELIZA/src/ELIZA/tape.100, in the original's capitals."
-  "HOW DO YOU DO.  I AM THE DOCTOR.  PLEASE SIT DOWN AT THE TYPEWRITER AND TELL ME YOUR PROBLEM.")
+(def script-asset
+  "The 1965 DOCTOR script. pubspec.yaml lists it, so the app can load it."
+  "ELIZA/src/ELIZA/tape.100")
+
+(defn ^:async load-script!
+  "The script as eliza.script/parse gives it, for the root's :script cell."
+  []
+  (let [text (await (.loadString services/rootBundle script-asset))
+        script (script/parse text)]
+    (dp :script-loaded :characters (count text) :keywords (count (:keywords script))
+      :memory-rules (count (get-in script [:memory :rules])) :opening (:opening script))
+    script))
+
+(defn- transcript
+  "The lines so far. ELIZA's part is worked out again from the start each time:
+   it depends only on SCRIPT and USER-LINES."
+  [script user-lines]
+  (let [states (rest (reductions reply/respond (reply/start script) user-lines))]
+    (dp :transcript :user-lines (count user-lines) :last-answer (:trace (last states))
+      :reply (:reply (last states)))
+    (into []
+      (map-indexed (fn [id line] (assoc line :id id)))
+      (cons {:speaker :eliza :text (:opening script)}
+        (mapcat (fn [said state]
+                  [{:speaker :user :text said}
+                   {:speaker :eliza :text (:reply state)}])
+          user-lines states)))))
 
 (defn make-conversation [root]
-  (dp :conversation-made :opening opening-text)
+  (dp :conversation-made)
   (make
     :name :conversation
     :mx [root :conversation]
-    :lines (cI [{:id 0 :speaker :eliza :text opening-text}])))
+    :user-lines (cI [])
+    ;; Empty until the script has loaded.
+    :lines (cF (if-let [script (mget root :script)]
+                 (transcript script (mget me :user-lines))
+                 []))))
 
 (defn lines [root]
   (mget (mget root :conversation) :lines))
 
-(defn add-line! [root speaker text]
-  (let [so-far (lines root)
-        line {:id (count so-far) :speaker speaker :text text}]
-    (dp :conversation-add-line line)
-    (mset! (mget root :conversation) :lines (conj so-far line)))
+(defn add-user-line!
+  "The user said TEXT. ELIZA's reply follows from it."
+  [root ^String text]
+  (let [conversation (mget root :conversation)
+        so-far (mget conversation :user-lines)
+        said (.trim text)]
+    (if (= "" said)
+      (dp :add-user-line :branch :blank-ignored :lines-so-far (count so-far))
+      (do
+        (dp :add-user-line :branch :added :text said :lines-so-far (count so-far))
+        (mset! conversation :user-lines (conj so-far said)))))
   nil)
 
 (defn utterance

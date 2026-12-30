@@ -2,8 +2,8 @@
 
 Joseph Weizenbaum's ELIZA, written in MAD-SLIP for MIT's CTSS time-sharing system
 around 1965. It was found as printouts in his papers at MIT. This directory holds
-transcriptions of those printouts. It is reference material: nothing in the Flutter
-app builds from it.
+transcriptions of those printouts. The Flutter app loads the script,
+`src/ELIZA/tape.100`. The rest is reference material: nothing in the app builds from it.
 
 | Path | What it is |
 |---|---|

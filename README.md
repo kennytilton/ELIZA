@@ -14,8 +14,8 @@ is almost all vibe built by AI.
 
 It has:
 
-- a landing page with ELIZA's transcript, shown and spoken. So far it holds only the
-  opening line of the 1965 script;
+- a landing page where you type or speak to ELIZA, and ELIZA answers on screen and
+  aloud. The replies come from the 1965 script, by a Clojure port of the 1965 code;
 - an app bar with Back, and navigation;
 - **Items**: a list and an editor, saved on the device;
 - **Media**: audio tracks and a video player;
@@ -69,8 +69,10 @@ It runs the code that `run.sh` last compiled, and it has no hot restart.
 | `main.cljd` | Startup, error reporting, and which log categories print |
 | `core.cljd` | The root model, the app bar, and which page shows |
 | `nav.cljd` | Page titles, `go!` and `back!` |
-| `landing.cljd` | The first page, with the transcript |
-| `conversation.cljd` | The lines of the transcript, and which one ELIZA speaks |
+| `landing.cljd` | The first page, with the transcript and the place to type or speak |
+| `conversation.cljd` | What the user said, the transcript, and which line ELIZA speaks |
+| `script.cljc` | Reads ELIZA's script, `ELIZA/src/ELIZA/tape.100`, into Clojure data |
+| `reply.cljc` | How ELIZA answers: the port of the 1965 MAD-SLIP code |
 | `items.cljd`, `items_page.cljd` | The items and their pages |
 | `audio.cljd`, `video_player.cljd`, `media_page.cljd` | Audio and video |
 | `chart_page.cljd` | The chart |

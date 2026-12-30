@@ -35,3 +35,5 @@ flutter:
   assets:
     - assets/audio/
     - assets/video/
+    # The DOCTOR script, just as Weizenbaum's printout has it.
+    - ELIZA/src/ELIZA/tape.100

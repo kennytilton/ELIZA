@@ -1,6 +1,6 @@
 (ns eliza.landing
-  "The first page: ELIZA's name, the transcript, and buttons for the other pages.
-   It has no app bar."
+  "The first page: ELIZA's name, the transcript, a place to type or speak to ELIZA,
+   and buttons for the other pages. It has no app bar."
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
@@ -9,7 +9,9 @@
     [tilton.mx.api :refer [cF cF+ cFonce dp mget]]
     [tilton.mx.model.core :as md]
     [eliza.conversation :as conversation]
-    [eliza.nav :as nav]))
+    [eliza.nav :as nav]
+    [eliza.speech-page :as speech-page]
+    [eliza.voice :as voice]))
 
 ;; --- the transcript ------------------------------------------------------
 
@@ -58,6 +60,57 @@
        :kid-factory (fn [_column id] (transcript-line root id))}
       (md/kid-values-kids me _cache))))
 
+;; --- the user's turn -----------------------------------------------------
+
+(defn- say-field
+  "Return sends the line. The field keeps the focus, ready for the next one."
+  [root]
+  (let [border (fn [color]
+                 (m/OutlineInputBorder .borderSide (m/BorderSide .color color)))]
+    (fx/text-field
+      {:controller (cFonce (m/TextEditingController))
+       :selectAllOnFocus true
+       :textInputAction m/TextInputAction.send
+       ;; Flutter's own handler would give up the focus.
+       :onEditingComplete (dart-cb [] nil)
+       :onSubmitted (dart-cb [text]
+                      (let [^m/TextEditingController controller (mget me :controller)]
+                        (conversation/add-user-line! root text)
+                        (.clear controller))
+                      nil)
+       :cursorColor m/Colors.white
+       :style (m/TextStyle .fontSize 20.0 .color m/Colors.white)
+       :decoration (m/InputDecoration
+                     .hintText "Type here, or tap Listen"
+                     .hintStyle (m/TextStyle .color m/Colors.white54)
+                     .enabledBorder (border m/Colors.white38)
+                     .focusedBorder (border m/Colors.white))})))
+
+(defn- heard-so-far
+  "The user's words while they speak, or else what speech is doing."
+  [voice]
+  (let [words (mget voice :transcript)]
+    (if (and (voice/active? voice) (not= "" words))
+      words
+      (speech-page/phase-label voice ""))))
+
+(defn- users-turn [root]
+  (fx/padding
+    {:padding (m/EdgeInsets.symmetric .horizontal 24.0 .vertical 8.0)}
+    (fx/column
+      {:crossAxisAlignment m/CrossAxisAlignment.stretch}
+      (fx/text {:style (m/TextStyle .fontSize 16.0 .color m/Colors.white70)}
+        (heard-so-far (mget root :voice)))
+      (m/SizedBox .height 8.0)
+      (fx/row
+        {}
+        (fx/expanded
+          (say-field root))
+        (m/SizedBox .width 12.0)
+        (speech-page/listen-button root
+          (fn [text]
+            (conversation/add-user-line! root text)))))))
+
 ;; --- the other pages -----------------------------------------------------
 
 (def destinations [:items :media :chart :speech :settings])
@@ -85,6 +138,7 @@
             .style (m/TextStyle .fontSize 40.0 .color m/Colors.white))
           (fx/expanded
             (transcript root))
+          (users-turn root)
           (fx/wrap
             {:alignment m/WrapAlignment.center}
             (mapv #(destination-button root %) destinations)))))))

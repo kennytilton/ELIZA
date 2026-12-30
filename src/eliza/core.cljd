@@ -96,6 +96,9 @@
      ;; --- audio and speech
      :audio           (cFonce (audio/make-audio me))
      :voice           (cFonce (voice/make-voice me))
+     ;; ELIZA's script: nil until loaded.
+     :script          (cF+n [:async? true]
+                        (conversation/load-script!))
      :conversation    (cFonce (conversation/make-conversation me))
      ;; The line of the transcript that ELIZA speaks. A new one is spoken at once.
      :utterance       (cF+ [:watch (fn [_ me line _ _]

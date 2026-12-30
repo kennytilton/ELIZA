@@ -1,5 +1,6 @@
 (ns eliza.speech-page
-  "Tries out speech: the app says a greeting, or repeats what it hears."
+  "Tries out speech: the app says a greeting, or repeats what it hears. The landing
+   page uses its Listen button and phase label too."
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
@@ -9,18 +10,24 @@
 
 (def greeting "How do you do. Please tell me your problem.")
 
-(defn- toggle-listening! [root]
-  (dp :speech-page-listen-tapped)
+(defn- toggle-listening! [root heard!]
   (if (voice/active? (mget root :voice))
-    (voice/end-turn! root)
-    (voice/listen! root
-      (fn [text]
-        (dp :speech-page-heard text)
-        (voice/say! root text)
-        nil)))
+    (do (dp :listen-tapped :branch :end-turn)
+        (voice/end-turn! root))
+    (do (dp :listen-tapped :branch :listen)
+        (voice/listen! root heard!)))
   nil)
 
-(defn- phase-label [voice]
+(defn listen-button
+  "Starts the user's turn, or ends it early. HEARD! gets the user's words."
+  [root heard!]
+  (fx/filled-button
+    {:onPressed (dart-cb [] (toggle-listening! root heard!))}
+    (fx/text (if (voice/active? (mget root :voice)) "Done" "Listen"))))
+
+(defn phase-label
+  "What speech is doing now, or IDLE-TEXT."
+  [voice idle-text]
   (cond
     (mget voice :notice) (mget voice :notice)
     (mget voice :speaking?) "Speaking..."
@@ -28,7 +35,7 @@
             :starting "Getting ready..."
             :listening "Listening. Pause when you are done."
             :finishing "One moment..."
-            "Tap Listen and say something. ELIZA will repeat it.")))
+            idle-text)))
 
 (defn speech-page [root]
   (let [voice (mget root :voice)]
@@ -36,14 +43,16 @@
       {:padding (m/EdgeInsets.all 16.0)}
       (fx/column
         {:crossAxisAlignment m/CrossAxisAlignment.stretch}
-        (fx/text (phase-label voice))
+        (fx/text (phase-label voice "Tap Listen and say something. ELIZA will repeat it."))
         (m/SizedBox .height 24.0)
         (fx/text {:style (m/TextStyle .fontSize 22.0)}
           (mget voice :transcript))
         (m/SizedBox .height 24.0)
-        (fx/filled-button
-          {:onPressed (dart-cb [] (toggle-listening! root))}
-          (fx/text (if (voice/active? voice) "Done" "Listen")))
+        (listen-button root
+          (fn [text]
+            (dp :speech-page-heard text)
+            (voice/say! root text)
+            nil))
         (m/SizedBox .height 12.0)
         (fx/outlined-button
           {:onPressed (dart-cb [] (voice/say! root greeting) nil)}
