@@ -1,11 +1,7 @@
 (ns eliza.util
   "Small helpers with no dependency on the rest of the app."
   (:require
-    ["dart:convert" :as convert]
-    ["package:uuid/uuid.dart" :as uu]))
-
-(defn uuid-v4 []
-  (.v4 (uu/Uuid)))
+    ["dart:convert" :as convert]))
 
 ;; --- JSON ----------------------------------------------------------------
 
@@ -35,12 +31,7 @@
 (defn json-decode [^String s]
   (dart-json->cljd (convert/jsonDecode s)))
 
-;; --- numbers and dates ---------------------------------------------------
-
-(defn parse-number
-  "The number in TEXT, or nil when TEXT is not a number."
-  [^String text]
-  (num/tryParse (.trim text)))
+;; --- dates ---------------------------------------------------------------
 
 (defn date-label
   "The local date and time of MS, milliseconds since 1970: 2026-12-26 09:05."

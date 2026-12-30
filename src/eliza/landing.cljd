@@ -156,7 +156,7 @@
 
 ;; --- the other pages -----------------------------------------------------
 
-(def destinations [:items :media :chart :speech :settings])
+(def destinations [:speech :settings])
 
 (defn- destination-button [root page-id]
   (quiet-button (nav/page-title page-id) (fn [_ctx] (nav/go! root page-id))))

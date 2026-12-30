@@ -1,5 +1,5 @@
 (ns eliza.main
-  "Startup: error reporting, Supabase if configured, then the app."
+  "Startup: error reporting, then the app."
   (:require
     ["dart:async" :as async]
     ["dart:ui" :as ui]
@@ -10,14 +10,12 @@
     [tilton.mx.api :refer [dp mget?]]
     [tilton.mx.base :as mxb]
     [tilton.mx.cell.base :as cty]
-    [eliza.audio :as audio]
     [eliza.core :as app]
-    [eliza.supa :as supa]
     [eliza.voice :as voice]))
 
 (def log-categories
-  "Which (dpm model category label ...) calls print. Add :nav, :items, :settings,
-   :audio, :video or :supa to follow that part of the app."
+  "Which (dpm model category label ...) calls print. Add :nav or
+   :settings to follow that part of the app."
   [])
 
 (defn- install-error-handlers! []
@@ -31,28 +29,24 @@
       (dp :PLATFORM-ERROR error stack)
       true)))
 
-(defn- stop-audio!
-  "A hot reload rebuilds the app, but a playing track, speech or an open
-   microphone would go on."
+(defn- stop-speech!
+  "A hot reload rebuilds the app, but speech or an open microphone would go on."
   []
   (when-let [root @fx/*fx-app*]
-    (when-let [a (mget? root :audio)]
-      (audio/stop! a))
     (when (mget? root :voice)
       (voice/hush! root)))
   nil)
 
-(defn ^:async start-app! []
+(defn start-app! []
   (binding [*print-level* 5
             *print-length* 10]
     (mxb/dpm-init)
     (fx/initialize)
-    (fx/on-reassemble! stop-audio!)
+    (fx/on-reassemble! stop-speech!)
     (install-error-handlers!)
     (binding [cty/*dpc-enabled* true
               mxb/*fx$dpk* log-categories]
       (.ensureInitialized w/WidgetsFlutterBinding)
-      (await (supa/connect!))
       (fx/run-fx-app-hot
         (app/make-app)))))
 

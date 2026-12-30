@@ -9,11 +9,7 @@
 (def initial-trail [:landing])
 
 (def page-titles
-  {:items "Items"
-   :item "Item"
-   :media "Media"
-   :chart "Chart"
-   :speech "Speech"
+  {:speech "Speech"
    :settings "Settings"})
 
 (defn page-title [page-id]

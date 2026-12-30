@@ -1,7 +1,6 @@
 (ns eliza.settings
   "The app's settings: one Matrix model, one input cell per setting, saved to a
-   JSON file on the device and, when Supabase is connected, to the user's rows
-   there.
+   JSON file on the device.
 
    To add a setting, add it to setting-defaults. Read it with (setting root
    slot) inside a formula and the formula reruns when the setting changes. Write
@@ -12,16 +11,13 @@
     [tilton.mx.foundation :refer [PObserver]]
     [tilton.mx.model.peek :refer [Model]]
     [tilton.mx.api :as mx :refer [cI dp dpm make mget mset!]]
-    [eliza.remote-setting :as remote]
     [eliza.util :as util]))
 
 (def file-name "eliza-settings.json")
 
 (def setting-defaults
   {:dark-mode? false
-   :muted? false
-   :items-newest-first? true
-   :video-speed 1.0})
+   :muted? false})
 
 (def setting-slots (keys setting-defaults))
 
@@ -56,8 +52,7 @@
     ;; OLD is unbound when the model is born; only later changes are saved.
     (when (and (mx/mx-bound? old) (contains? setting-defaults slot))
       (dpm nil :settings :setting-changed :slot slot :from old :to new)
-      (write-file! me)
-      (remote/save! slot new))
+      (write-file! me))
     nil))
 
 (defn- make-settings [root values]
@@ -66,23 +61,19 @@
     :mx-type (AppSettings.)
     :mx [root :settings]
     :dark-mode? (cI (:dark-mode? values))
-    :muted? (cI (:muted? values))
-    :items-newest-first? (cI (:items-newest-first? values))
-    :video-speed (cI (:video-speed values))))
+    :muted? (cI (:muted? values))))
 
 (defn ^:async load!
   "The settings model for ROOT's :settings cell: defaults, overlaid by the
-   device's file, overlaid by the user's remote settings.
+   device's file.
 
    The model is made after the last await. Made there, outside the async cell's
    own update, it is awake before anything can read it."
   [root]
   (let [local (await (read-file!))
-        remote (await (remote/load-all!))
         values (merge setting-defaults
-                 (select-keys local setting-slots)
-                 (select-keys remote setting-slots))]
-    (dpm nil :settings :settings-loaded :local (count local) :remote (count remote))
+                 (select-keys local setting-slots))]
+    (dpm nil :settings :settings-loaded :local (count local))
     (make-settings root values)))
 
 ;; --- access --------------------------------------------------------------

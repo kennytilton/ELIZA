@@ -56,6 +56,3 @@ app.*.map.json
 REPL.lock
 /lib/cljd-out/
 /test/cljd-out/
-
-# Your Supabase address and key (see supa.env.example)
-supa.env

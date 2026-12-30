@@ -12,19 +12,11 @@ dependencies:
   cupertino_icons: ^1.0.5
   # Where the app's files live on each platform.
   path_provider: ^2.1.5
-  uuid: ^4.5.1
-  # The Chart page.
-  fl_chart: ^1.2.0
-  # The Media page.
-  just_audio: ^0.10.0
   flutter_tts: ^4.2.5
   # speech_to_text 7.5.0 with two fixes to its iOS and macOS code, from
   # EmptyStep. Search SpeechToTextPlugin.swift for EMPTYSTEP PATCH.
   speech_to_text:
     path: vendor/speech_to_text
-  video_player: ^2.9.0
-  # Optional: used only when SUPA_URL and SUPA_KEY are given at build time.
-  supabase_flutter: ^2.3.4
   # The save dialog for the transcript.
   file_picker: ^13.6.3
 
@@ -35,7 +27,5 @@ flutter:
   uses-material-design: true
   # An asset must be listed here before the app can load it.
   assets:
-    - assets/audio/
-    - assets/video/
     # The DOCTOR script, just as Weizenbaum's printout has it.
     - ELIZA/src/ELIZA/tape.100

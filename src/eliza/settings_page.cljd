@@ -4,8 +4,7 @@
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :refer [dart-cb] :as fx]
     [tilton.mx.api :refer [cF]]
-    [eliza.settings :as settings]
-    [eliza.supa :as supa]))
+    [eliza.settings :as settings]))
 
 (defn- toggle-row
   "A checkbox row for the boolean setting SLOT."
@@ -16,17 +15,8 @@
      :onChanged (dart-cb [checked?]
                   (settings/set-setting! root slot (boolean checked?)))}))
 
-(def supabase-notes
-  {:not-configured "Not set up. Settings are saved on this device only."
-   :unreachable "Could not connect. Settings are saved on this device only."
-   :connected "Connected. Settings are also saved to your Supabase project."})
-
 (defn settings-page [root]
   (fx/list-view
     {}
     (toggle-row root :dark-mode? "Dark mode")
-    (toggle-row root :muted? "Mute audio")
-    (toggle-row root :items-newest-first? "Newest items first")
-    (m/ListTile
-      .title (m/Text "Supabase")
-      .subtitle (m/Text (get supabase-notes (supa/status))))))
+    (toggle-row root :muted? "Mute audio")))

@@ -27,7 +27,7 @@ things are.
 - Do not wrap the children of an `fx/` widget in `cF`. The macro already does.
 - Never make a model and then decide whether to use it. Make it where it goes.
 - Show and hide with `fx/visibility` and a `:visible` formula. For a list whose rows
-  come and go, use `kid-values-kids`, as `items_page.cljd` does.
+  come and go, use `kid-values-kids`, as `landing.cljd` does.
 - Never hide a control because it cannot be used yet. Let the user tap it, and say what
   is missing.
 - Free native resources, such as players, in `:on-quiesce`.
@@ -43,8 +43,7 @@ things are.
 
 ## Data
 
-- Saved items are never changed in place. Append a new fact, as `items.cljd` does.
-- Never commit `supa.env`, and never build the app with a Supabase secret key.
+- Saved items are never changed in place. Append a new fact.
 
 ## Logging
 

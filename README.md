@@ -2,8 +2,7 @@
 
 An app in progress, based on Joseph Weizenbaum's original ELIZA. His 1965 source is in
 [`ELIZA/`](ELIZA/README.md), with its own licenses. The app started as a
-copy of the Flutter/MX starter [ManFriday](https://github.com/kennytilton/ManFriday)
-and still has its sample pages.
+copy of the Flutter/MX starter [ManFriday](https://github.com/kennytilton/ManFriday).
 
 It is built with [Flutter](https://flutter.dev), programmed in
 [ClojureDart](https://github.com/Tensegritics/ClojureDart), with state managed by
@@ -17,11 +16,8 @@ It has:
 - a landing page where you type or speak to ELIZA, and ELIZA answers on screen and
   aloud. The replies come from the 1965 script, by a Clojure port of the 1965 code;
 - an app bar with Back, and navigation;
-- **Items**: a list and an editor, saved on the device;
-- **Media**: audio tracks and a video player;
-- **Chart**: the items' amounts as a line chart;
 - **Speech**: the app speaks, and listens to you;
-- **Settings**: saved on the device and, if you want, in Supabase.
+- **Settings**: saved on the device.
 
 It needs no account and no key.
 
@@ -73,13 +69,9 @@ It runs the code that `run.sh` last compiled, and it has no hot restart.
 | `conversation.cljd` | What the user said, the transcript, and which line ELIZA speaks |
 | `script.cljc` | Reads ELIZA's script, `ELIZA/src/ELIZA/tape.100`, into Clojure data |
 | `reply.cljc` | How ELIZA answers: the port of the 1965 MAD-SLIP code |
-| `items.cljd`, `items_page.cljd` | The items and their pages |
-| `audio.cljd`, `video_player.cljd`, `media_page.cljd` | Audio and video |
-| `chart_page.cljd` | The chart |
 | `voice.cljd`, `speech_page.cljd` | Speaking and listening, and a page to try them |
 | `settings.cljd`, `settings_page.cljd` | The settings and their page |
-| `supa.cljd`, `remote_setting.cljd` | The optional Supabase connection |
-| `alert.cljd`, `util.cljd` | Dialogs, JSON, numbers and dates |
+| `alert.cljd`, `util.cljd` | Dialogs, JSON and dates |
 
 `src/tilton/` holds Matrix (`mx`) and Flutter/MX (`fmx`).
 
@@ -124,20 +116,9 @@ listens until the user pauses, then calls the function with their words. The fir
 [speech_to_text](https://pub.dev/packages/speech_to_text), under its own license, with
 two fixes marked `EMPTYSTEP PATCH`.
 
-## Use Supabase (optional)
-
-1. Create a project at [supabase.com](https://supabase.com).
-2. In its Authentication settings, allow anonymous sign-ins.
-3. Run `supabase/migrations/20261226000000_user_setting.sql` in its SQL editor.
-4. Copy `supa.env.example` to `supa.env` and fill in the address and the publishable
-   key. Git ignores `supa.env`.
-5. Start `./run.sh` again. The Settings page says whether it connected.
-
 ## Make it yours
 
 - **App id:** `com.example.eliza` is a placeholder. Replace it in `ios/`, `macos/` and `android/`.
-- **Sample media:** replace the files in `assets/`. The samples were generated for this
-  project and are under its license.
 
 ## More
 

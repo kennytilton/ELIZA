@@ -8,13 +8,8 @@
     ["package:flutter/widgets.dart" :as w]
     [tilton.fmx.api :as fx]
     [tilton.mx.api :refer [cF cF+ cF+n cFonce cI dp mget with-cc wmx-iso]]
-    [eliza.audio :as audio]
-    [eliza.chart-page :refer [chart-page]]
     [eliza.conversation :as conversation]
-    [eliza.items :as items]
-    [eliza.items-page :as items-page]
     [eliza.landing :refer [landing-page]]
-    [eliza.media-page :refer [media-page]]
     [eliza.nav :as nav]
     [eliza.settings :as settings]
     [eliza.settings-page :refer [settings-page]]
@@ -27,28 +22,16 @@
   (m/ThemeData
     .colorScheme (m/ColorScheme.fromSeed .seedColor seed-color .brightness brightness)))
 
-(defn- leave-page!
-  "What Back does on PAGE-ID. CTX is for a page that may first show a dialog."
-  [root page-id ctx]
-  (case page-id
-    :item (items-page/leave-item! root ctx)
-    :media (do (audio/stop! (mget root :audio))
-               (nav/back! root))
-    (nav/back! root)))
-
 (defn- top-bar [root page-id]
   (m/AppBar
     .automaticallyImplyLeading false
     .centerTitle true
     .title (m/Text (nav/page-title page-id))
     .leading
-    (m/Builder
-      .builder
-      (fn [ctx]
-        (m/IconButton
-          .tooltip "Back"
-          .icon (m/Icon m/Icons.arrow_back_ios_new)
-          .onPressed (fn [] (wmx-iso (leave-page! root page-id ctx)) nil))))
+    (m/IconButton
+      .tooltip "Back"
+      .icon (m/Icon m/Icons.arrow_back_ios_new)
+      .onPressed (fn [] (wmx-iso (nav/back! root)) nil))
     .actions
     (if (= :settings page-id)
       []
@@ -60,10 +43,6 @@
 (defn- page [root page-id]
   (case page-id
     :landing (landing-page root)
-    :items (items-page/items-page root)
-    :item (items-page/item-page root)
-    :media (media-page root)
-    :chart (chart-page root)
     :speech (speech-page root)
     :settings (settings-page root)))
 
@@ -88,13 +67,7 @@
      ;; --- settings: nil until loaded; read them with settings/setting
      :settings        (cF+ [:async? true]
                         (settings/load! me))
-     ;; --- items: the saved facts, and what they add up to
-     :item-store      (cF+n [:async? true]
-                        (items/load-store!))
-     :items           (cF (items/fold-facts (:facts (mget me :item-store))))
-     :draft           (cI nil)
-     ;; --- audio and speech
-     :audio           (cFonce (audio/make-audio me))
+     ;; --- speech
      :voice           (cFonce (voice/make-voice me))
      ;; ELIZA's script: nil until loaded.
      :script          (cF+n [:async? true]
@@ -108,8 +81,8 @@
                                          (voice/say! me
                                            (conversation/spoken-form (:text line))))))]
                         (conversation/utterance me))
-     :muted?          (cF+ [:watch (fn [_ me muted? _ _]
-                                     (audio/set-muted! (mget me :audio) muted?)
+     :muted?          (cF+ [:watch (fn [_ _me muted? _ _]
+                                     (dp :muted-changed muted?)
                                      (when muted?
                                        (voice/stop-speaking!)))]
                         (settings/setting me :muted?))}
