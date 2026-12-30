@@ -3,6 +3,10 @@
 Rules for changing this app, for people and for AI tools. `README.md` says where
 things are.
 
+## Git
+
+- Work directly in `main`. Do not start a branch. (Kenneth, 30-Dec-26)
+
 ## Cells
 
 - Give a value its definition where its cell is made: `(cI seed)` for an input,
