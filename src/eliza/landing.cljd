@@ -1,6 +1,7 @@
 (ns eliza.landing
-  "The first page: ELIZA's name, the transcript, a place to type or speak to ELIZA,
-   and buttons for the other pages. It has no app bar."
+  "The first page: ELIZA's name, the transcript, buttons to clear and save it, a
+   place to type or speak to ELIZA, and buttons for the other pages. It has no app
+   bar."
   (:require
     ["package:flutter/material.dart" :as m]
     ["package:flutter/widgets.dart" :as w]
@@ -8,6 +9,7 @@
     [tilton.fmx.api :refer [dart-cb] :as fx]
     [tilton.mx.api :refer [cF cF+ cFonce dp mget]]
     [tilton.mx.model.core :as md]
+    [eliza.alert :as alert]
     [eliza.conversation :as conversation]
     [eliza.nav :as nav]
     [eliza.speech-page :as speech-page]
@@ -60,6 +62,42 @@
        :kid-factory (fn [_column id] (transcript-line root id))}
       (md/kid-values-kids me _cache))))
 
+;; --- clear and save ------------------------------------------------------
+
+(defn- quiet-button
+  "A text button for this page's dark background. ON-PRESSED! gets the button's
+   context, in case it shows a dialog."
+  [label on-pressed!]
+  (fx/text-button
+    {:onPressed (dart-cb [] (on-pressed! ctx) nil)
+     :style (m/TextButton.styleFrom .foregroundColor m/Colors.white70)}
+    (m/Text label)))
+
+(defn- clear-transcript! [root ctx]
+  (if (conversation/started? root)
+    (do
+      (dp :clear-tapped :branch :confirm)
+      (alert/confirm! ctx "Clear this conversation?" "Clear"
+        (fn []
+          ;; An open microphone would add its words to the new conversation.
+          (voice/hush! root)
+          (conversation/clear! root))))
+    (do
+      (dp :clear-tapped :branch :nothing-said)
+      (alert/show-notice! ctx "There is nothing to clear yet. Say something to ELIZA first.")))
+  nil)
+
+(defn- ^:async save-transcript! [root ^m/BuildContext ctx]
+  (if (conversation/started? root)
+    (let [problem (await (conversation/save! root))]
+      (dp :save-tapped :branch :saved-or-not :problem problem :page-open? (.-mounted ctx))
+      (when (and problem (.-mounted ctx))
+        (alert/show-notice! ctx problem)))
+    (do
+      (dp :save-tapped :branch :nothing-said)
+      (alert/show-notice! ctx "There is nothing to save yet. Say something to ELIZA first.")))
+  nil)
+
 ;; --- the user's turn -----------------------------------------------------
 
 (defn- say-field
@@ -99,8 +137,13 @@
     {:padding (m/EdgeInsets.symmetric .horizontal 24.0 .vertical 8.0)}
     (fx/column
       {:crossAxisAlignment m/CrossAxisAlignment.stretch}
-      (fx/text {:style (m/TextStyle .fontSize 16.0 .color m/Colors.white70)}
-        (heard-so-far (mget root :voice)))
+      (fx/row
+        {}
+        (fx/expanded
+          (fx/text {:style (m/TextStyle .fontSize 16.0 .color m/Colors.white70)}
+            (heard-so-far (mget root :voice))))
+        (quiet-button "Clear" (fn [ctx] (clear-transcript! root ctx)))
+        (quiet-button "Save" (fn [ctx] (save-transcript! root ctx))))
       (m/SizedBox .height 8.0)
       (fx/row
         {}
@@ -116,10 +159,7 @@
 (def destinations [:items :media :chart :speech :settings])
 
 (defn- destination-button [root page-id]
-  (fx/text-button
-    {:onPressed (dart-cb [] (nav/go! root page-id))
-     :style (m/TextButton.styleFrom .foregroundColor m/Colors.white70)}
-    (m/Text (nav/page-title page-id))))
+  (quiet-button (nav/page-title page-id) (fn [_ctx] (nav/go! root page-id))))
 
 (defn landing-page [root]
   (fx/sized-box+expand

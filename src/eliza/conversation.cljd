@@ -1,19 +1,22 @@
 (ns eliza.conversation
   "The conversation: what the user has said, and from that the whole transcript.
 
-   The root's :conversation model has one input cell, :user-lines, which only
-   grows. Its :lines is a formula: the script's opening, then each of the user's
-   lines with ELIZA's reply. The landing page shows it. The root's :utterance cell
-   follows it, and so ELIZA speaks each reply as it arrives.
+   The root's :conversation model has one input cell, :user-lines, which grows
+   until the user clears it. Its :lines is a formula: the script's opening, then
+   each of the user's lines with ELIZA's reply. The landing page shows it. The
+   root's :utterance cell follows it, and so ELIZA speaks each reply as it arrives.
 
    A line is {:id :speaker :text}. :id is its place in :lines, and :speaker is
    :eliza or :user."
   (:require
+    ["dart:convert" :as convert]
+    ["package:file_picker/file_picker.dart" :as fp]
     ["package:flutter/services.dart" :as services]
     [clojure.string :as str]
     [tilton.mx.api :refer [cF cI dp make mget mset!]]
     [eliza.reply :as reply]
-    [eliza.script :as script]))
+    [eliza.script :as script]
+    [eliza.util :as util]))
 
 (def script-asset
   "The 1965 DOCTOR script. pubspec.yaml lists it, so the app can load it."
@@ -69,6 +72,58 @@
         (dp :add-user-line :branch :added :text said :lines-so-far (count so-far))
         (mset! conversation :user-lines (conj so-far said)))))
   nil)
+
+;; --- clear and save ------------------------------------------------------
+
+(defn started?
+  "Has the user said anything yet?"
+  [root]
+  (boolean (seq (mget (mget root :conversation) :user-lines))))
+
+(defn clear!
+  "Start over. Only the opening is left, and ELIZA forgets the rest, because its
+   part follows from the user's lines."
+  [root]
+  (let [conversation (mget root :conversation)]
+    (dp :conversation-clear :user-lines (count (mget conversation :user-lines)))
+    (mset! conversation :user-lines []))
+  nil)
+
+(defn- transcript-text
+  "The transcript as a text file has it: one line for each turn."
+  [root]
+  (str/join
+    (map (fn [{:keys [speaker text]}]
+           (str (case speaker :eliza "ELIZA: " :user "YOU: ") text "\n"))
+      (lines root))))
+
+(defn- file-name-now
+  "Such as eliza-2026-12-29-2015.txt."
+  []
+  (let [now (util/date-label (.-millisecondsSinceEpoch (DateTime.now)))]
+    (str "eliza-" (-> now (str/replace " " "-") (str/replace ":" "")) ".txt")))
+
+(defn ^:async save!
+  "Ask the user where to save the transcript, and save it there. The result is nil,
+   or what went wrong, for the user to read."
+  [root]
+  (let [^String text (transcript-text root)
+        file-name (file-name-now)]
+    (dp :save-transcript :branch :asking :suggested file-name :characters (count text))
+    (try
+      (let [uri (await (fp/FilePicker.saveFile
+                         .fileName file-name
+                         .bytes (.encode convert/utf8 text)
+                         .mimeType "text/plain"))]
+        (if uri
+          (dp :save-transcript :branch :saved :uri uri)
+          (dp :save-transcript :branch :canceled))
+        nil)
+      (catch Object e
+        (dp :save-transcript :branch :failed :exception e)
+        (str "The transcript was not saved. " e)))))
+
+;; --- ELIZA's voice -------------------------------------------------------
 
 (defn utterance
   "The line that ELIZA should speak: its latest. Nil until the settings have

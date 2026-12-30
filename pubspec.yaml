@@ -25,6 +25,8 @@ dependencies:
   video_player: ^2.9.0
   # Optional: used only when SUPA_URL and SUPA_KEY are given at build time.
   supabase_flutter: ^2.3.4
+  # The save dialog for the transcript.
+  file_picker: ^13.6.3
 
 dev_dependencies:
   flutter_lints: ^2.0.1
